@@ -1,0 +1,15 @@
+# Obsidian: lo stato delle finestre cambia a ogni apertura
+Animix Vault/.obsidian/workspace*.json
+Animix Vault/.trash/
+
+# Python
+__pycache__/
+*.pyc
+
+# Gioco: cose che Gradle e Kotlin rifanno da soli
+# (build, .gradle, local.properties, android/libs e gli APK sono già in gioco/.gitignore)
+gioco/.kotlin/
+
+# Windows
+Thumbs.db
+desktop.ini

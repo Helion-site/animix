@@ -1,0 +1,12 @@
+udine-centro
+udine-castello
+parco-stadio
+parco-moretti
+parco-stazione
+pasian-di-prato
+citta-fiera
+udine-strade
+gorizia
+gorizia-stazione
+gorizia-centro
+gorizia-parco-casa

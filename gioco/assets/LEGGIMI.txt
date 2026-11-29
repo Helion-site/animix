@@ -1,0 +1,2 @@
+Qui vanno immagini, suoni e musiche del gioco.
+Per ora la grafica è disegnata dal codice (core/src/main/kotlin/animix/Grafica.kt), quindi la cartella è vuota.
