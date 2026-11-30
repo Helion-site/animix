@@ -228,37 +228,27 @@ class Grafica : Disposable {
 
     // ---------------------------------------------------------------- edifici delle mappe PNG
 
-    private fun ripetuta(t: Texture) = t.apply { setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat) }
+    /** Da un Pixmap di Trame a una Texture che si ripete in orizzontale (le bande dell'atlante restano in verticale). */
+    private fun daTrama(p: Pixmap): Texture {
+        val t = Texture(p)
+        t.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
+        t.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge)
+        p.dispose()
+        tutte += t
+        return t
+    }
 
-    private fun facciata(base: String, vetro: String?, seme: Int) = ripetuta(tex(16, 16) {
-        val c = Color.valueOf(base)
-        rumore(Color(c.r * 0.72f, c.g * 0.72f, c.b * 0.72f, 1f), seme, 0.05f)
-        setColor(Color(c.r * 0.55f, c.g * 0.55f, c.b * 0.55f, 1f)); drawLine(0, 15, 15, 15)
-        if (vetro != null) {
-            setColor(Color.valueOf(vetro)); fillRectangle(3, 4, 3, 5); fillRectangle(10, 4, 3, 5)
-            setColor(Color(1f, 1f, 1f, 0.35f)); drawPixel(3, 4); drawPixel(10, 4)
-        } else {
-            setColor(Color(c.r * 0.6f, c.g * 0.6f, c.b * 0.6f, 1f)); drawLine(0, 5, 15, 5); drawLine(0, 10, 15, 10); drawLine(7, 0, 7, 5); drawLine(3, 5, 3, 10); drawLine(11, 10, 11, 15)
-        }
-    })
-
-    private fun copertura(base: String, seme: Int) = ripetuta(tex(16, 16) {
-        val c = Color.valueOf(base)
-        rumore(c, seme, 0.06f)
-        setColor(Color(c.r * 0.85f, c.g * 0.85f, c.b * 0.85f, 1f)); drawLine(0, 7, 15, 7); drawLine(0, 15, 15, 15)
-    })
-
-    private val facciate = mapOf(
-        Classe.EDIFICIO to facciata("b8644f", "3b4a63", 31), Classe.CHIESA to facciata("d6c3a0", "5b4a3a", 32),
-        Classe.CASTELLO to facciata("eadcbc", "4a4a5a", 33), Classe.MURO to facciata("5c5247", null, 34),
-    )
-    private val tetti = mapOf(
-        Classe.EDIFICIO to copertura("b8644f", 35), Classe.CHIESA to copertura("d6c3a0", 36),
-        Classe.CASTELLO to copertura("eadcbc", 37), Classe.MURO to copertura("6e6458", 38),
-    )
+    /** Atlanti di facciate e tetti (vedi Trame): per EDIFICIO una banda per variante. */
+    private val facciate = Classe.entries.filter { it.edificio }.associateWith { daTrama(Trame.facciate(it)) }
+    private val tetti = Classe.entries.filter { it.edificio }.associateWith { daTrama(Trame.tetti(it)) }
 
     fun facciata(c: Classe): Texture = facciate.getValue(c)
     fun tetto(c: Classe): Texture = tetti.getValue(c)
+
+    /** Tre alberi diversi: tondo chiaro, tondo scuro e conifera. */
+    val alberi: List<Texture> = Trame.alberi().map { p ->
+        Texture(p).also { it.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest); p.dispose(); tutte += it }
+    }
 
     // ---------------------------------------------------------------- arredo delle mappe
 
