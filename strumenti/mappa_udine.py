@@ -9,7 +9,7 @@ import json, math, sys, textwrap
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-LAT0, LON0, LAT1 = 46.064, 13.2255, 46.0705
+LAT0, LON0, LAT1 = 46.065, 13.2180, 46.0725        # Udine centro, allargato fino alle scuole
 KX = 111320 * math.cos(math.radians(LAT0))
 KY = 110540
 
@@ -269,6 +269,7 @@ LUOGHI_CENTRO = [  # (lat, lon, nome, dx, dy)
     (46.06857, 13.24438, "Piazzale Oberdan", 0, 12),
     (46.06077, 13.23538, "San Francesco", 0, 12),
     (46.06266, 13.23462, "Palazzo D'Aronco (municipio)", 0, 14),
+    (46.06120, 13.22400, "Parco Moretti", 0, 0),
 ]
 
 ZONE_ERBA_CENTRO = [(46.06596, 13.23778, 70), (46.06303, 13.23946, 30), (46.06061, 13.22461, 80),
@@ -290,14 +291,17 @@ GIOCO_CENTRO = [  # (n, lat, lon, categoria, nome, descrizione)
      "In Via Aquileia, verso la stazione. Piccione, Ratto. Lv 5-8"),
     (8, 46.06630, 13.23800, "fermata", "Fermata Giardin Grande", "Proposta: la fermata del bus del centro."),
     (9, 46.06030, 13.23480, "fermata", "Fermata Via Roma", "Proposta: la fermata verso la stazione."),
+    (10, 46.06841, 13.22056, "boss", "Scuola Malignani",
+     "Si entra dalla porta: dentro c'è la palestra di Volt. Vedi la mappa della scuola."),
+    (11, 46.06719, 13.22392, "boss", "Scuola Zanon",
+     "Si entra dalla porta: dentro c'è la palestra di Gigi. Vedi la mappa della scuola."),
+    (12, 46.07090, 13.24264, "boss", "Scuola Copernico",
+     "Si entra dalla porta: dentro c'è la palestra di Stella. Vedi la mappa della scuola."),
 ]
 
 USCITE_CENTRO = [  # (x_frac, y_frac, testo, ancora)
     (0.01, 0.47, "← Pasian di Prato", "lm"),
     (0.01, 0.03, "↑ Città Fiera", "lm"),
-    (0.01, 0.80, "← Parco Moretti", "lm"),
-    (0.50, 0.015, "↑ Malignani e Zanon", "mm"),
-    (0.99, 0.40, "Copernico →", "rm"),
     (0.80, 0.985, "↓ Stazione", "mm"),
 ]
 
@@ -368,7 +372,7 @@ def mappa_centro(data, out):
 
 
 # ================================================================ CASTELLO
-CASTELLO_WIN = (630, 470, 380, 340)   # x0, y0, larghezza, altezza in metri
+CASTELLO_WIN = (1209, 691, 380, 340)  # x0, y0, larghezza, altezza in metri dall'angolo del centro
 CASTELLO_TM = 2
 CASTELLO_P = 7
 

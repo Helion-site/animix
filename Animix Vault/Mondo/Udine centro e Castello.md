@@ -13,7 +13,7 @@ tags: [animix, mondo, prototipo]
 
 | Mappa | Tile | Area vera |
 |---|---|---|
-| Centro | **339 × 287** tile da 5 m | circa 1,7 × 1,4 km, da Porta Villalta a Porta Aquileia |
+| Centro | **455 × 331** tile da 5 m | circa 2,3 × 1,7 km, da Porta Villalta a Porta Aquileia, fino alle 3 scuole e a Parco Moretti |
 | Castello | **190 × 170** tile da 2 m | circa 380 × 340 m, dal Giardin Grande a Piazza Libertà |
 
 > [!tip] Proposta: tile più piccole nel gioco
@@ -49,8 +49,13 @@ tags: [animix, mondo, prototipo]
 | 7 | **Luca**, studente in bici | Via Aquileia, verso la stazione | Allenatore: Piccione, Ratto. Lv 5-8 |
 | 8 | Fermata Giardin Grande | Piazza Primo Maggio | **Proposta:** la fermata del bus del centro |
 | 9 | Fermata Via Roma | Verso la stazione | **Proposta:** la fermata verso la stazione |
+| 10 | **Scuola Malignani** | A ovest | La porta della scuola: dentro c'è la palestra di Volt. Vedi [[Malignani]] |
+| 11 | **Scuola Zanon** | A ovest | La porta della scuola: dentro c'è la palestra di Gigi. Vedi [[Zanon]] |
+| 12 | **Scuola Copernico** | A nord-est | La porta della scuola: dentro c'è la palestra di Stella. Vedi [[Copernico]] |
 
-Ai bordi della mappa ci sono le uscite: Città Fiera e Malignani/Zanon a nord, Pasian di Prato e Parco Moretti a ovest, il Copernico a est, la stazione a sud. Le scuole sono in [[Copernico]], [[Zanon]] e [[Malignani]].
+La mappa è stata allargata fino alle 3 scuole, che ora sono **dentro** il centro: ognuna ha una porta, e da lì si entra nella scuola (vedi [[Interni]]). Dentro c'è anche **Parco Moretti**: entrando nel suo riquadro si passa alla sua mappa.
+
+Ai bordi della mappa ci sono le uscite: Città Fiera a nord, Pasian di Prato a ovest, la stazione a sud. Le scuole sono in [[Copernico]], [[Zanon]] e [[Malignani]].
 
 ## Il Castello
 

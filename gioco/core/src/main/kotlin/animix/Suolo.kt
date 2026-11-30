@@ -267,7 +267,7 @@ object Suolo {
                 classe.calpestabile && f < 0.35f && (zona.classe(x + 1, z) == Classe.ACQUA || zona.classe(x - 1, z) == Classe.ACQUA ||
                     zona.classe(x, z + 1) == Classe.ACQUA || zona.classe(x, z - 1) == Classe.ACQUA) ->
                     figure += Decal.newDecal(0.4f, 0.6f, TextureRegion(g.canna), true).apply { setPosition(ox, 0.28f, oz) }
-                else -> if (zona.aperta(x, z)) arredo(zona, g, classe, x, z, f, figure, luci)
+                else -> if (zona.aperta(x, z) && !zona.interno) arredo(zona, g, classe, x, z, f, figure, luci)   // dentro gli edifici niente lampioni e fontane
             }
         }
         return Pezzo(modello, ModelInstance(modello), tex, figure, luci)

@@ -9,6 +9,12 @@ tags: [animix, mondo, prototipo]
 
 Il Malignani è una delle 3 scuole vicino al centro di Udine, ed è una **palestra neutrale**. Vedi [[Layout prototipo Minecraft]] e [[Palestre]].
 
+> [!info] Nel gioco
+> - La porta della scuola è sulla mappa di [[Udine centro e Castello|Udine centro]]: si entra toccandola, o con "!" quando sei vicino.
+> - Dentro, la mappa cambia del tutto e diventa solo la scuola. Ogni piano è una zona a parte, e le **scale** portano su e giù.
+> - Si esce dalla porta d'uscita, oppure camminando fino al bordo della mappa: si torna in centro, davanti alla porta.
+> - Le caselle sono da mezzo metro e vengono da questa pianta. Vedi [[Interni]].
+
 ## Com'è fatto
 
 - **Fuori:** la strada passa a est. Dal **cancello** si entra nell'**atrio**, attaccato al lato est dell'edificio. A ovest ci sono il **campo da basket** e gli **spalti**, in basso un **prato** con l'erba alta.

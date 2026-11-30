@@ -21,7 +21,7 @@ BB_STRADE = (46.0400, 13.1680, 46.0920, 13.2520)
 BB_STADIO = (46.0780, 13.1960, 46.0845, 13.2100)
 BB_MORETTI = (46.0580, 13.2205, 46.0635, 13.2290)
 BB_STAZIONE = ms.BB                                  # la mappa della stazione
-BB_CENTRO = (46.0575, 13.2255, 46.0705, 13.2475)
+BB_CENTRO = (46.0575, 13.2180, 46.0725, 13.2475)   # allargato fino alle 3 scuole
 
 CASA_ROMA = (720, 260)          # posizione inventata, nel riquadro di Pasian
 
@@ -83,16 +83,14 @@ def fiera(out):
     mu.imposta_riquadro(BB_FIERA)
     d = json.load(open("dati/citta_fiera_osm.json", encoding="utf-8"))
     gioco = [
-        (1, 715, 650, "boss", "Il Collezionista",
-         "Palestra boss nella galleria del centro commerciale. Ha speso tutto nei pull. Procione, Macaco, Tigre. Lv 50"),
-        (2, 600, 690, "servizio", "Sandra, commessa", "Il negozio dei pull e dell'estetica, nella galleria."),
-        (3, 722, 832, "fermata", "Fermata Città Fiera", "Il capolinea del bus, davanti all'entrata sud."),
-        (4, 620, 850, "allenatore", "Ale, skater",
+        (1, 716, 784, "gente", "Entrata del centro commerciale",
+         "Dentro ci sono la galleria, il Collezionista, Sandra e il cinema. Vedi la mappa della galleria."),
+        (2, 722, 832, "fermata", "Fermata Città Fiera", "Il capolinea del bus, davanti all'entrata sud."),
+        (3, 620, 850, "allenatore", "Ale, skater",
          "Nel parcheggio sud. Gabbiano reale, Ratto, Cane randagio. Lv 30-35"),
-        (5, 790, 700, "chest", "Chest grande", "Nel cinema, sotto l'ultima fila. 40-50 coin e un uovo."),
-        (6, 1130, 900, "chest", "Chest media", "Nel Parco del Cormor, vicino al torrente."),
-        (7, 1076, 410, "chest", "Chest media", "Alla Fiera di Udine, davanti all'ingresso sud."),
-        (8, 300, 392, "chest", "Chest piccola", "Sulla riva del Canale Ledra."),
+        (4, 1130, 900, "chest", "Chest media", "Nel Parco del Cormor, vicino al torrente."),
+        (5, 1076, 410, "chest", "Chest media", "Alla Fiera di Udine, davanti all'ingresso sud."),
+        (6, 300, 392, "chest", "Chest piccola", "Sulla riva del Canale Ledra."),
     ]
     luoghi = [(484, 571, "Città Fiera", -60, -150), (700, 655, "Galleria", 0, -26), (783, 686, "Cinema", 58, 0),
               (1000, 250, "Fiera di Udine", 0, -70), (200, 380, "Canale Ledra", 0, -18),

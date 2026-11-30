@@ -26,6 +26,7 @@ creato: 2026-11-28
 - [[Pasian di Prato]]: Parco Missio, la piscina e la casa di Roma
 - [[Città Fiera]]: il centro commerciale con la palestra boss
 - [[Strade tra le zone]]: tutta Udine, con i percorsi a piedi tra le zone
+- [[Interni]]: si entra nelle scuole, nel centro commerciale e nelle case
 
 ## Gameplay
 - [[Animali e catture]]: tipi, rarità, livelli, uova

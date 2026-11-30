@@ -251,7 +251,7 @@ class SchermataMondo(val gioco: AnimixGioco) : ScreenAdapter() {
         if (cambia) costruisci()
         if (!primaVolta) {
             val casa = Personaggi.GIOCATORI[p.nome] ?: "parco-stazione"
-            if (zona.id != casa) p.evento("gita")
+            if (zona.id != casa && !zona.interno) p.evento("gita")
             annunci()
             mostraMessaggio(zona.nome)
         }
@@ -368,7 +368,7 @@ class SchermataMondo(val gioco: AnimixGioco) : ScreenAdapter() {
 
     /** Ricrea le figure delle cose (chest aperte, colori delle palestre, chi c'è di notte). */
     fun aggiornaCose() {
-        notte = Tempo.notte(gioco.ora())
+        notte = Tempo.notte(gioco.ora()) && !zona.interno
         luci = Environment().apply {
             if (notte) {
                 set(ColorAttribute(ColorAttribute.AmbientLight, 0.30f, 0.33f, 0.50f, 1f))
@@ -403,6 +403,7 @@ class SchermataMondo(val gioco: AnimixGioco) : ScreenAdapter() {
                 }
                 GenereCosa.FERMATA -> figureCose += figura(g.fermata, 0.4f, 1.1f)
                 GenereCosa.CASA -> figureCose += figura(g.cassetta, 0.4f, 0.7f)
+                GenereCosa.PORTA -> figureCose += figura(g.freccia, 0.45f, 0.45f, 0.9f)
                 GenereCosa.CHEST -> if (c.id !in p.chestAperte) {
                     val t = when (c.extra) { "GRANDE" -> g.chestGrande; "MEDIA" -> g.chestMedia; else -> g.chestPiccola }
                     figureCose += figura(t, 0.6f, 0.5f, 0.25f)
@@ -667,6 +668,13 @@ class SchermataMondo(val gioco: AnimixGioco) : ScreenAdapter() {
 
     /** Passaggio a un'altra mappa: dal bordo verso quella accanto, o dentro una mappa più dettagliata. */
     private fun cambiaZona(c: Pair<Int, Int>): Boolean {
+        if (zona.interno) {
+            // da una zona interna si esce dal bordo, verso la porta da cui si è entrati
+            val bordoInterno = c.first <= 0 || c.second <= 0 || c.first >= zona.largo - 1 || c.second >= zona.alto - 1
+            if (!bordoInterno || zona.uscita.isEmpty()) return false
+            vaiPorta(zona.uscita)
+            return true
+        }
         val (lat, lon) = zona.latlon(pos.x, pos.y)
         val bordo = c.first <= 0 || c.second <= 0 || c.first >= zona.largo - 1 || c.second >= zona.alto - 1
         if (bordo) {
@@ -685,6 +693,16 @@ class SchermataMondo(val gioco: AnimixGioco) : ScreenAdapter() {
         }
         bloccata?.let { b -> if (!Zona.da(b).contiene(lat, lon, -4f)) bloccata = null }
         return false
+    }
+
+    /** Entra da una porta: dentro una scuola, una casa, il centro commerciale, o su un altro piano. */
+    fun entraPorta(c: Cosa) = vaiPorta(c.extra)
+
+    private fun vaiPorta(dove: String) {
+        val parti = dove.split(';')
+        val id = parti.getOrNull(0) ?: return
+        if (!Zona.esiste(id)) return
+        entraInZona(id, parti.getOrNull(1)?.toIntOrNull() ?: -1, parti.getOrNull(2)?.toIntOrNull() ?: -1)
     }
 
     private fun vaiA(dest: Zona, lat: Double, lon: Double, dentro: Boolean) {
@@ -784,7 +802,7 @@ class SchermataMondo(val gioco: AnimixGioco) : ScreenAdapter() {
             p.aggiornaGiorno(gioco.ora())
             p.aggiornaCasa(gioco.ora())
             gioco.salva()
-            if (Tempo.notte(gioco.ora()) != notte) aggiornaCose()
+            if ((Tempo.notte(gioco.ora()) && !zona.interno) != notte) aggiornaCose()
         }
         // la telecamera segue il giocatore con un po' di morbidezza, senza uscire dalla zona
         camX += (pos.x.coerceIn(10f, zona.largo - 10f) - camX) * minOf(1f, delta * 8f)
@@ -799,7 +817,7 @@ class SchermataMondo(val gioco: AnimixGioco) : ScreenAdapter() {
 
         val buffer = fbo ?: return
         buffer.begin()
-        ScreenUtils.clear(if (notte) Color.valueOf("1a2340") else Color.valueOf("9fd3f0"), true)
+        ScreenUtils.clear(if (zona.interno) Color.valueOf("2a2622") else if (notte) Color.valueOf("1a2340") else Color.valueOf("9fd3f0"), true)
         modelBatch.begin(cam)
         for (pz in pezzi.values) modelBatch.render(pz.istanza, luci)
         modelBatch.render(torri.values, luci)
@@ -986,6 +1004,7 @@ class SchermataMondo(val gioco: AnimixGioco) : ScreenAdapter() {
                 GenereCosa.NEGOZIO, GenereCosa.PERSONA -> Color.valueOf("4fc3f7")
                 GenereCosa.FERMATA, GenereCosa.TRENO -> Color.valueOf("1e6fd9")
                 GenereCosa.CASA -> Color.WHITE
+                GenereCosa.PORTA -> Color.valueOf("ffeb3b")
                 GenereCosa.CHEST -> if (c.id in p.chestAperte) continue else Color.valueOf("8d5a34")
             }
             d.cerchio(x0 + (c.x - sx + 0.5f) * s, y0 + h - (c.z - sz + 0.5f) * s, 2.6f, colore)

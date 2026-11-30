@@ -56,6 +56,7 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
         GenereCosa.FERMATA -> "Bus"
         GenereCosa.CASA -> if (abitaQui(c.id)) "Casa tua" else if (c.id == "Blaze") "Casa di Blaze, Maren e Shay" else "Casa di ${c.id}"
         GenereCosa.CHEST -> "Chest"
+        GenereCosa.PORTA -> c.breve
     }
 
     fun interagisci(c: Cosa) {
@@ -63,6 +64,7 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
             GenereCosa.ALLENATORE -> mondo.apri { allenatoreNpc(Personaggi.allenatore(c.id)) }
             GenereCosa.PALESTRA -> if (gioco.online != null) online.apriPalestra(c.id) else mondo.apri { palestra(c.id) }
             GenereCosa.CHEST -> apriChest(c)
+            GenereCosa.PORTA -> mondo.entraPorta(c)
             GenereCosa.FERMATA -> mondo.apri { fermata(c) }
             GenereCosa.TRENO -> mondo.apri { treno() }
             GenereCosa.CASA -> if (abitaQui(c.id)) mondo.apri { casa() }

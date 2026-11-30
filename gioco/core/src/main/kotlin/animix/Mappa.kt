@@ -20,7 +20,9 @@ enum class Classe(hex: String, val calpestabile: Boolean = true, val altezza: Fl
     val edificio get() = altezza > 0f
 }
 
-enum class GenereCosa { ALLENATORE, PALESTRA, NEGOZIO, PERSONA, CHEST, FERMATA, TRENO, CASA }
+/** PORTA: entra in un'altra zona (dentro una scuola, una casa, il centro commerciale, o su per le scale).
+ *  In [Cosa.extra] c'è "zona;x;z": dove si arriva. */
+enum class GenereCosa { ALLENATORE, PALESTRA, NEGOZIO, PERSONA, CHEST, FERMATA, TRENO, CASA, PORTA }
 
 /** Qualcosa sulla mappa: un NPC, una palestra, una chest, una fermata, una casa. Viene dai segnalini dei PNG. */
 class Cosa(
@@ -62,6 +64,10 @@ class Zona(
     /** Le caselle esplorabili: il resto della mappa è chiuso (vedi strumenti/zone_aperte.py). */
     private val aperte: BooleanArray,
     val cose: List<Cosa>,
+    /** Una zona interna (una scuola, una casa, il centro commerciale): non sta sulla mappa della città. */
+    val interno: Boolean = false,
+    /** Da una zona interna, dove si esce dal bordo: "zona;x;z". */
+    val uscita: String = "",
 ) {
     fun classe(x: Int, z: Int): Classe? = if (x in 0 until largo && z in 0 until alto) Classe.entries[classi[z * largo + x].toInt()] else null
     fun notturna(x: Int, z: Int) = x in 0 until largo && z in 0 until alto && notte[z * largo + x]
@@ -119,6 +125,8 @@ class Zona(
     /** Dove si incontrano animali su questa casella e con che probabilità a ogni passo. */
     fun incontro(x: Int, z: Int, diNotte: Boolean): Pair<String, Float>? {
         val c = classe(x, z) ?: return null
+        // dentro gli edifici niente animali, tranne nel verde (per esempio il parco della scuola)
+        if (interno && c != Classe.ERBA_ALTA && c != Classe.VERDE && c != Classe.BOSCO) return null
         // probabilità basse: si deve poter camminare senza un animale a ogni passo
         return when {
             c == Classe.ERBA_ALTA -> postoErba to 0.03f
@@ -220,7 +228,7 @@ class Zona(
 
         /** La zona più dettagliata (casella più piccola) che contiene il punto, nella stessa città. */
         fun piuFine(lat: Double, lon: Double, citta: String, esclusa: String? = null, margine: Float = 2f): Zona? =
-            tutte.values.filter { it.citta == citta && it.id != esclusa && it.contiene(lat, lon, margine) }.minByOrNull { it.tm }
+            tutte.values.filter { !it.interno && it.citta == citta && it.id != esclusa && it.contiene(lat, lon, margine) }.minByOrNull { it.tm }
 
         private fun carica(id: String): Zona {
             val righe = Gdx.files.internal("zone/$id.txt").readString("UTF-8").lines()
@@ -291,7 +299,8 @@ class Zona(
             return Zona(id, testa["nome"] ?: id, testa["citta"] ?: "Udine", testa.getValue("tm").toDouble(), largo, alto, g,
                 testa["png"] ?: "$id.png", testa["pngP"]?.toInt() ?: 4, testa["pngOx"]?.toInt() ?: 20, testa["pngOy"]?.toInt() ?: 84,
                 testa["erba"] ?: "Parchi", testa["colle"] ?: "Castello", testa["urbano"] ?: "Centro", classi, notte, aperte,
-                cose.filter { c -> c.genere != GenereCosa.ALLENATORE || Personaggi.esiste(c.id) })
+                cose.filter { c -> c.genere != GenereCosa.ALLENATORE || Personaggi.esiste(c.id) },
+                interno = testa["interno"] == "1", uscita = testa["uscita"] ?: "")
         }
     }
 }

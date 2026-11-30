@@ -15,8 +15,8 @@ android {
         applicationId = "it.animix.gioco"
         minSdk = 24
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.9"
+        versionCode = 11
+        versionName = "0.11"
     }
 
     sourceSets.getByName("main") {

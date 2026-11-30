@@ -20,31 +20,37 @@ Città Fiera è il centro commerciale a nord-ovest di Udine, a Martignacco. Nel 
 - **A ovest e a sud** ci sono i **campi coltivati**.
 - Da est parte la strada per lo **stadio** e il **centro di Udine** (vedi [[Strade tra le zone]]).
 
-## Personaggi
+## Fuori
 
-| # | Chi | Dove | Cosa fa |
+| # | Chi o cosa | Dove | Cosa fa |
 |---|---|---|---|
-| 1 | **Il Collezionista** | Nella galleria del centro commerciale | **Boss della palestra.** Procione, Macaco, Tigre. Lv 50 |
-| 2 | **Sandra**, commessa | Nella galleria | Il negozio dei **pull** e dell'estetica |
-| 3 | **Fermata Città Fiera** | Il capolinea del bus, davanti all'entrata sud | La fermata del bus del centro commerciale |
-| 4 | **Ale**, skater | Nel parcheggio sud | Allenatore: Gabbiano reale, Ratto, Cane randagio. Lv 30-35 |
+| 1 | **Entrata del centro commerciale** | Davanti alla fermata del bus | La porta della galleria: si entra e la mappa diventa solo la galleria |
+| 2 | **Fermata Città Fiera** | Il capolinea del bus, davanti all'entrata sud | La fermata del bus del centro commerciale |
+| 3 | **Ale**, skater | Nel parcheggio sud | Allenatore: Gabbiano reale, Ratto, Cane randagio. Lv 30-35 |
+| 4 | Chest media | Nel Parco del Cormor, vicino al torrente | |
+| 5 | Chest media | Alla Fiera di Udine, davanti all'ingresso sud | |
+| 6 | Chest piccola | Sulla riva del Canale Ledra | |
+
+**Checo**, il rider delle consegne, non è qui ma sulla strada tra lo stadio e il centro (vedi [[Strade tra le zone]]).
+
+## Dentro: la galleria
+
+![[citta-fiera-galleria.png]]
+
+> [!info] Prototipo
+> La galleria è **inventata**: una pianta semplice, nello stesso stile delle scuole. Vedi [[Interni]].
+
+| # | Chi o cosa | Dove | Cosa fa |
+|---|---|---|---|
+| 1 | **Il Collezionista** | In mezzo alla galleria, accanto alla fontana | **Boss della palestra.** Procione, Macaco, Tigre. Lv 50 |
+| 2 | **Sandra**, commessa | Nel suo negozio, "pull e stile" | Il negozio dei **pull** e dell'estetica |
+| 3 | Chest grande | Nel cinema, sotto l'ultima fila | 40-50 coin e un uovo |
 
 **Contro il Collezionista** serve una squadra mista:
 - contro **procione e macaco**, che sono **Urbani**, funzionano i **Notturni**;
 - contro la **tigre**, che è **Erba**, funzionano gli **Insetti**.
 
 Vedi la tabella dei tipi in [[Elenco animali]] e i boss in [[Npc]].
-
-**Checo**, il rider delle consegne, non è qui ma sulla strada tra lo stadio e il centro (vedi [[Strade tra le zone]]).
-
-## Chest
-
-| # | Chest | Dove |
-|---|---|---|
-| 5 | Grande | Nel cinema, sotto l'ultima fila: 40-50 coin e un uovo |
-| 6 | Media | Nel Parco del Cormor, vicino al torrente |
-| 7 | Media | Alla Fiera di Udine, davanti all'ingresso sud |
-| 8 | Piccola | Sulla riva del Canale Ledra |
 
 Città Fiera ha 2 piccole, 2 medie e 1 grande. L'altra piccola è nel parcheggio dello stadio (vedi [[Parchi di Udine]] ed [[Economia dei coin]]).
 
