@@ -1,6 +1,6 @@
 # Animix: il gioco
 
-Versione 0.12: si gioca da soli e online con gli amici. Kotlin con libGDX. Le regole e i dati vengono dal vault Obsidian (`../Animix Vault`).
+Versione 0.13: si gioca da soli e online con gli amici. Kotlin con libGDX. Le regole e i dati vengono dal vault Obsidian (`../Animix Vault`).
 
 ## Cosa c'è
 
@@ -105,7 +105,7 @@ Altri argomenti: `--schermata=lotta --contro=luca`, `--qte=Mirino`, `--nome=Roma
 .\gradlew :android:assembleDebug
 ```
 
-L'APK esce in `android/build/outputs/apk/debug/android-debug.apk`; una copia è in `Animix-0.12.apk`.
+L'APK esce in `android/build/outputs/apk/debug/android-debug.apk`; una copia è in `Animix-0.13.apk`.
 
 ## Aggiornare i dati dal vault
 
