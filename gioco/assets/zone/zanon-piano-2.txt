@@ -130,3 +130,17 @@ PERSONA|info_zanon-piano-2_4|44|20||Bacheca della scuola|Dice chi tiene la pales
 PORTA|scale_zanon-piano-2_1|40|13|zanon-piano-1;40;13|Scalone: giù, piano 1|Le scale.
 PORTA|scale_zanon-piano-2_3|78|13|zanon-piano-1;80;13|Scale est: giù, piano 1|Le scale.
 PORTA|scale_zanon-piano-2_4|82|13|zanon-piano-3;80;13|Scale est: su, piano 3|Le scale.
+stanze
+informatica|13|9|23|17|Informatica
+aula|25|9|33|17|Aula 2A
+stairs|35|9|45|17|Scalone
+lift|47|9|51|17|Ascensore
+aula|53|9|63|17|Aula 2B
+aula|65|9|75|17|Aula 2C
+stairs|77|9|83|17|Scale est
+aula|13|23|23|31|Aula 2D
+salaprof|25|23|31|31|Sala prof
+aula|33|23|47|31|Aula 2E
+aula|49|23|59|31|Aula 2F
+bagni|61|23|67|31|Bagni
+aula|69|23|83|31|Aula 2G

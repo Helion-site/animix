@@ -155,3 +155,15 @@ PALESTRA|cittafiera|55|26||Il Collezionista|Boss della palestra, in mezzo alla g
 NEGOZIO|sandra|35|14||Sandra, commessa|Nel suo negozio: i pull e l'estetica.
 CHEST|chest_citta-fiera-galleria_3|112|43|GRANDE|Chest grande|Nel cinema, sotto l'ultima fila: 40-50 coin e un uovo.
 PORTA|uscita_citta-fiera-galleria|56|51|citta-fiera;238;261|Uscita|Si torna fuori.
+stanze
+negozio|5|5|27|17|Ipermercato
+negozio|29|5|41|17|Sandra: pull e stile
+negozio|43|5|55|17|Sport
+negozio|57|5|69|17|Elettronica
+biblioteca|71|5|83|17|Libreria
+cinema|85|5|115|47|Cinema
+bar|5|35|27|47|Food court
+negozio|29|35|39|47|Abbigliamento
+negozio|41|35|51|47|Scarpe
+negozio|61|35|71|47|Giochi
+bagni|73|35|83|47|Bagni

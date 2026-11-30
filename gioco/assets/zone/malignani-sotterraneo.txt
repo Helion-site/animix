@@ -168,3 +168,12 @@ ALLENATORE|elena|47|25|Pipistrello nano,Civetta,Airone cenerino;20-22|Elena, mat
 CHEST|chest_malignani-sotterraneo_3|38|23|MEDIA|Chest media|Nel magazzino, tra gli scaffali.
 PALESTRA|malignani|56|19||Volt, tecnico di laboratorio|Custode della palestra Malignani. Cornacchia grigia, Ratto, Formica. Lv 20-25
 PORTA|scale_malignani-sotterraneo_0|38|40|malignani-piano-1;38;40|Scale sud: su, piano 1|Le scale.
+stanze
+officina|33|3|43|17|Officina
+archivio|33|19|43|27|Magazzino
+caldaie|33|29|43|35|Caldaie
+stairs|33|37|43|43|Scale sud
+lab|51|3|61|21|Lab. di elettronica
+informatica|51|23|61|35|Lab. di robotica
+bagni|51|37|61|43|Spogliatoio
+ripostiglio|51|45|61|51|Ripostiglio

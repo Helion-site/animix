@@ -164,3 +164,15 @@ CHEST|chest_copernico-piano-1_6|90|8|PICCOLA|Chest piccola|Dietro l'albero in fo
 PORTA|scale_copernico-piano-1_0|11|10|copernico-piano-2;9;10|Scale A: su, piano 2|Le scale.
 PORTA|scale_copernico-piano-1_3|49|10|copernico-piano-2;47;10|Scale B: su, piano 2|Le scale.
 PORTA|uscita_copernico-piano-1|58|57|udine-centro;381;33|Uscita|Si torna fuori.
+stanze
+stairs|7|7|15|13|Scale A
+aula|7|15|15|23|Aula 1A
+aula|7|25|15|33|Aula 1B
+aula|7|35|15|43|Aula 1C
+bagni|7|45|15|49|Bagni
+portineria|23|7|29|13|Portineria
+macchinette|31|7|37|13|Macchinette
+stairs|45|7|53|13|Scale B
+lift|45|15|53|19|Ascensore
+office|45|21|53|29|Segreteria
+palestra|39|31|53|49|Palestra della scuola

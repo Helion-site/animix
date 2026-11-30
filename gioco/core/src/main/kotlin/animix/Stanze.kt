@@ -1,160 +1,122 @@
 package animix
 
-/** Che stanza è: decide il pavimento e i mobili. */
-enum class TipoStanza { SOGGIORNO, CAMERA, CUCINA, BAGNO, RIPOSTIGLIO, NEGOZIO, CINEMA, AULA, PALESTRA, UFFICIO }
-
-/** Una stanza di una zona interna: le caselle di cortile chiuse dai muri. Il riquadro è in caselle, estremi compresi. */
-class Stanza(val tipo: TipoStanza, val x0: Int, val z0: Int, val x1: Int, val z1: Int, val area: Int) {
-    val largo get() = x1 - x0 + 1
-    val alto get() = z1 - z0 + 1
-    val cx get() = (x0 + x1 + 1) / 2f
-    /** Il tappeto del soggiorno: un rettangolo in mezzo alla stanza. */
-    fun tappeto(x: Int, z: Int) = tipo == TipoStanza.SOGGIORNO &&
-        x in (x0 + largo / 4)..(x1 - largo / 4) && z in (z0 + alto / 3)..(z1 - alto / 4)
-}
-
 /** Un mobile: dove sta (in caselle, il punto a terra) e che figura è (vedi Figure.mobile). */
 class Mobile(val x: Float, val z: Float, val tipo: String)
 
 /**
- * Le stanze e i mobili delle zone interne (case, scuole, galleria di Città Fiera).
- * Le stanze sono le caselle di cortile collegate tra loro: le porte e i corridoi sono di piazza, quindi le separano.
- * Il tipo si capisce dalla zona e dalla grandezza: tutte le case hanno la stessa pianta, e ordinate per grandezza
- * le stanze sono sempre soggiorno, cucina, camera, bagno e ripostiglio (vedi strumenti/interni.py).
+ * Pavimenti e mobili delle zone interne (case, scuole, galleria di Città Fiera).
+ * Le stanze vengono dai file delle zone (sezione "stanze", vedi Zona.stanze): qui si decide solo
+ * che pavimento hanno e dove stanno i mobili. Quasi tutti i mobili stanno contro il muro a nord,
+ * così si vedono di fronte.
  */
-class Stanze private constructor(private val largo: Int, private val quale: IntArray, val elenco: List<Stanza>, val mobili: List<Mobile>) {
-    fun di(x: Int, z: Int): Stanza? = if (x in 0 until largo && z >= 0 && z * largo + x < quale.size)
-        quale[z * largo + x].let { if (it >= 0) elenco[it] else null } else null
+object Stanze {
+    private val cache = mutableMapOf<String, List<Mobile>>()
 
-    companion object {
-        private val cache = mutableMapOf<String, Stanze>()
+    /** I mobili di una zona interna (vuoto fuori). */
+    fun mobili(zona: Zona): List<Mobile> = cache.getOrPut(zona.id) { if (zona.interno) arreda(zona) else emptyList() }
 
-        fun di(zona: Zona): Stanze = cache.getOrPut(zona.id) { calcola(zona) }
+    /** Che tipo di interno è: le case, la galleria del centro commerciale o una scuola. */
+    fun genere(zona: Zona) = when {
+        zona.id.startsWith("casa") -> "casa"
+        "galleria" in zona.id || "fiera" in zona.id -> "galleria"
+        else -> "scuola"
+    }
 
-        /** Che tipo di interno è: le case, la galleria del centro commerciale o una scuola. */
-        fun genere(zona: Zona) = when {
-            zona.id.startsWith("casa") -> "casa"
-            "galleria" in zona.id || "fiera" in zona.id -> "galleria"
-            else -> "scuola"
-        }
+    /** Il pavimento di un tipo di stanza (vedi Trame.pavimento). */
+    fun pavimento(tipo: String) = when (tipo) {
+        "soggiorno", "biblioteca", "office", "salaprof" -> "parquet"
+        "camera" -> "parquet_scuro"
+        "cucina", "lab", "macchinette", "bar" -> "piastrelle"
+        "bagni" -> "bagno"
+        "ripostiglio", "archivio", "caldaie", "officina", "lift" -> "cemento"
+        "negozio", "portineria" -> "negozio"
+        "cinema", "aulamagna" -> "moquette"
+        "aula", "disegno", "informatica" -> "linoleum"
+        "palestra" -> "legno_palestra"
+        else -> "marmo"                          // scale e il resto
+    }
 
-        private fun calcola(zona: Zona): Stanze {
-            val w = zona.largo
-            val h = zona.alto
-            val quale = IntArray(w * h) { -1 }
-            if (!zona.interno) return Stanze(w, quale, emptyList(), emptyList())
-            // le stanze: caselle di cortile collegate (4 vicini)
-            class Grezza(val celle: IntArray)
-            val grezze = mutableListOf<Grezza>()
-            val coda = IntArray(w * h)
-            for (i in 0 until w * h) {
-                if (quale[i] != -1 || zona.classe(i % w, i / w) != Classe.CORTILE) continue
-                var testa = 0
-                var fine = 0
-                coda[fine++] = i
-                quale[i] = -2
-                while (testa < fine) {
-                    val k = coda[testa++]
-                    val x = k % w
-                    val z = k / w
-                    for ((dx, dz) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
-                        val nx = x + dx
-                        val nz = z + dz
-                        if (nx !in 0 until w || nz !in 0 until h) continue
-                        val n = nz * w + nx
-                        if (quale[n] == -1 && zona.classe(nx, nz) == Classe.CORTILE) { quale[n] = -2; coda[fine++] = n }
-                    }
+    /** Il tappeto del soggiorno: un rettangolo in mezzo alla stanza. */
+    fun tappeto(s: Stanza, x: Int, z: Int): Boolean {
+        if (s.tipo != "soggiorno") return false
+        val l = s.x1 - s.x0 + 1
+        val a = s.z1 - s.z0 + 1
+        return x in (s.x0 + l / 4)..(s.x1 - l / 4) && z in (s.z0 + a / 3)..(s.z1 - a / 4)
+    }
+
+    private fun arreda(zona: Zona): List<Mobile> {
+        val out = mutableListOf<Mobile>()
+        val casa = genere(zona) == "casa"
+        for (s in zona.stanze) {
+            fun metti(x: Float, z: Float, tipo: String) {
+                if (s.contiene(x.toInt(), z.toInt()) && zona.classe(x.toInt(), z.toInt())?.calpestabile == true) out += Mobile(x, z, tipo)
+            }
+            /** Una fila di mobili uguali, ogni [passo] caselle, da x0+[da] a x1-[a]. */
+            fun fila(z: Float, tipo: String, passo: Float, da: Float = 1.4f, a: Float = 0.6f) {
+                var x = s.x0 + da
+                while (x < s.x1 + 1 - a) { metti(x, z, tipo); x += passo }
+            }
+            fun righe(tipo: String, passoX: Float, passoZ: Float, daZ: Float) {
+                var z = s.z0 + daZ
+                while (z < s.z1 + 0.8f) { fila(z, tipo, passoX); z += passoZ }
+            }
+            val l = (s.x1 - s.x0 + 1).toFloat()
+            val a = (s.z1 - s.z0 + 1).toFloat()
+            val cx = (s.x0 + s.x1 + 1) / 2f
+            val nord = s.z0 + 0.9f
+            val sud = s.z1 + 0.8f
+            when (s.tipo) {
+                "soggiorno" -> {
+                    metti(s.x0 + l * 0.3f, nord, "divano"); metti(s.x0 + l * 0.62f, nord, "tv")
+                    metti(s.x1 + 0.2f, nord, "libreria"); metti(s.x0 + 1f, nord, "pianta")
+                    metti(cx, s.z0 + a * 0.55f, "tavolino"); metti(s.x1 + 0.3f, sud, "pianta")
                 }
-                grezze += Grezza(coda.copyOf(fine))
-            }
-            // il tipo di ogni stanza
-            val genere = genere(zona)
-            val perGrandezza = grezze.indices.sortedByDescending { grezze[it].celle.size }
-            val tipi = arrayOfNulls<TipoStanza>(grezze.size)
-            perGrandezza.forEachIndexed { rango, i ->
-                val area = grezze[i].celle.size
-                tipi[i] = when (genere) {
-                    "casa" -> listOf(TipoStanza.SOGGIORNO, TipoStanza.CUCINA, TipoStanza.CAMERA, TipoStanza.BAGNO, TipoStanza.RIPOSTIGLIO)
-                        .getOrElse(rango) { TipoStanza.UFFICIO }
-                    "galleria" -> if (rango == 0) TipoStanza.CINEMA else TipoStanza.NEGOZIO
-                    else -> when {
-                        area >= 300 -> TipoStanza.PALESTRA
-                        area >= 60 -> TipoStanza.AULA
-                        area >= 48 -> TipoStanza.UFFICIO
-                        else -> TipoStanza.BAGNO
-                    }
+                "camera" -> {
+                    metti(s.x0 + l * 0.3f, nord + 0.6f, "letto"); metti(s.x1 - 0.2f, nord, "armadio")
+                    metti(s.x1 - 0.5f, sud, "scrivania"); metti(s.x0 + 1f, sud, "pianta")
                 }
-            }
-            val elenco = grezze.mapIndexed { i, g ->
-                for (k in g.celle) quale[k] = i
-                val xs = g.celle.map { it % w }
-                val zs = g.celle.map { it / w }
-                Stanza(tipi[i]!!, xs.min(), zs.min(), xs.max(), zs.max(), g.celle.size)
-            }
-            for (k in quale.indices) if (quale[k] == -2) quale[k] = -1
-            val st = Stanze(w, quale, elenco, emptyList())
-            return Stanze(w, quale, elenco, arreda(zona, st, genere))
-        }
-
-        /** Dove mettere i mobili: quasi tutti contro il muro a nord, così si vedono di fronte. */
-        private fun arreda(zona: Zona, st: Stanze, genere: String): List<Mobile> {
-            val out = mutableListOf<Mobile>()
-            for (s in st.elenco) {
-                fun dentro(x: Float, z: Float) = st.di(x.toInt(), z.toInt()) === s
-                fun metti(x: Float, z: Float, tipo: String) { if (dentro(x, z)) out += Mobile(x, z, tipo) }
-                val nord = s.z0 + 0.9f
-                val l = s.largo.toFloat()
-                when (s.tipo) {
-                    TipoStanza.SOGGIORNO -> {
-                        metti(s.x0 + l * 0.3f, nord, "divano"); metti(s.x0 + l * 0.62f, nord, "tv")
-                        metti(s.x1 - 0.8f, nord, "libreria"); metti(s.x0 + 1f, nord, "pianta")
-                        metti(s.cx, s.z0 + s.alto * 0.55f, "tavolino"); metti(s.x1 - 1f, s.z1 - 0.2f, "pianta")
-                    }
-                    TipoStanza.CAMERA -> {
-                        metti(s.x0 + l * 0.3f, nord + 0.6f, "letto"); metti(s.x1 - 1.2f, nord, "armadio")
-                        metti(s.x1 - 1.5f, s.z1 - 0.3f, "scrivania"); metti(s.x0 + 1f, s.z1 - 0.2f, "pianta")
-                    }
-                    TipoStanza.CUCINA -> {
-                        metti(s.x0 + l * 0.35f, nord, "cucina"); metti(s.x1 - 1f, nord, "frigo")
-                        metti(s.cx, s.z0 + s.alto * 0.65f, "tavolo")
-                    }
-                    TipoStanza.BAGNO -> { metti(s.cx - 0.6f, nord + 0.3f, "vasca"); metti(s.x1 - 0.8f, s.z0 + s.alto * 0.6f, "lavandino") }
-                    TipoStanza.RIPOSTIGLIO -> { metti(s.x0 + 1.4f, nord, "scaffale"); metti(s.x1 - 1.2f, s.z1 - 0.6f, "scatole") }
-                    TipoStanza.NEGOZIO -> {
-                        var x = s.x0 + 1.4f
-                        while (x < s.x1 - 0.6f) { metti(x, nord, "scaffale"); x += 2.6f }
-                        if (s.alto >= 10) { x = s.x0 + 2.6f; while (x < s.x1 - 2f) { metti(x, s.z0 + s.alto * 0.5f, "scaffale"); x += 3.2f } }
-                        metti(s.x1 - 1.8f, s.z1 - 0.6f, "bancone")
-                    }
-                    TipoStanza.CINEMA -> {
-                        metti(s.cx, nord + 0.2f, "schermo")
-                        var z = s.z0 + 6f
-                        while (z < s.z1) { var x = s.x0 + 2f; while (x < s.x1 - 1f) { metti(x, z, "poltrona"); x += 1.3f }; z += 2.2f }
-                    }
-                    TipoStanza.AULA -> {
-                        metti(s.cx, nord + 0.1f, "lavagna"); metti(s.cx, s.z0 + 2.6f, "cattedra")
-                        var z = s.z0 + 4.6f
-                        while (z < s.z1 - 0.2f) { var x = s.x0 + 1.4f; while (x < s.x1 - 0.4f) { metti(x, z, "banco"); x += 2.2f }; z += 2.4f }
-                    }
-                    TipoStanza.PALESTRA -> {
-                        var x = s.x0 + 1.5f
-                        while (x < s.x1 - 1f) { metti(x, nord, "spalliera"); x += 2.4f }
-                        metti(s.x0 + 1f, s.z0 + s.alto * 0.5f, "canestro"); metti(s.x1 - 0.2f, s.z0 + s.alto * 0.5f, "canestro")
-                        metti(s.cx, s.z1 - 0.4f, "panca")
-                    }
-                    TipoStanza.UFFICIO -> { metti(s.cx, nord + 0.4f, "scrivania"); metti(s.x1 - 0.9f, nord, "armadio"); metti(s.x0 + 0.9f, s.z1 - 0.2f, "pianta") }
+                "cucina" -> { metti(s.x0 + l * 0.35f, nord, "cucina"); metti(s.x1 + 0.3f, nord, "frigo"); metti(cx, s.z0 + a * 0.65f, "tavolo") }
+                "bagni" -> if (casa) { metti(cx - 0.6f, nord + 0.3f, "vasca"); metti(s.x1 + 0.3f, s.z0 + a * 0.6f, "lavandino") }
+                    else fila(nord, "lavandino", 1.6f)
+                "ripostiglio", "archivio" -> { fila(nord, "scaffale", 2.8f); metti(s.x1 - 0.2f, sud, "scatole") }
+                "negozio" -> {
+                    fila(nord, "scaffale", 2.6f)
+                    if (a >= 10) { var x = s.x0 + 2.6f; while (x < s.x1 - 1f) { metti(x, s.z0 + a * 0.5f, "scaffale"); x += 3.2f } }
+                    metti(s.x1 - 0.8f, sud - 0.4f, "bancone")
                 }
+                "cinema", "aulamagna" -> {
+                    metti(cx, nord + 0.2f, "schermo")
+                    var z = s.z0 + 6f
+                    while (z < sud) { fila(z, "poltrona", 1.3f, 2f, 1f); z += 2.2f }
+                }
+                "aula", "disegno" -> { metti(cx, nord + 0.1f, "lavagna"); metti(cx, s.z0 + 2.6f, "cattedra"); righe("banco", 2.2f, 2.4f, 4.6f) }
+                "informatica" -> { metti(cx, nord + 0.1f, "lavagna"); righe("computer", 2.4f, 2.4f, 3.4f) }
+                "lab" -> { fila(nord, "scaffale", 3.4f); righe("lab", 3.2f, 3f, 3.6f) }
+                "palestra" -> {
+                    fila(nord, "spalliera", 2.4f, 1.5f, 1f)
+                    metti(s.x0 + 1f, s.z0 + a * 0.5f, "canestro"); metti(s.x1 + 0.8f, s.z0 + a * 0.5f, "canestro")
+                    metti(cx, sud - 0.4f, "panca")
+                }
+                "biblioteca" -> { fila(nord, "libreria", 1.6f); metti(cx, s.z0 + a * 0.6f, "tavolo") }
+                "office", "salaprof" -> { metti(cx, nord + 0.4f, "scrivania"); metti(s.x1 - 0.1f, nord, "armadio"); metti(s.x0 + 0.9f, sud, "pianta")
+                    if (s.tipo == "salaprof") metti(cx, s.z0 + a * 0.65f, "tavolo") }
+                "portineria" -> { metti(cx, s.z0 + a * 0.5f, "bancone"); metti(s.x1 - 0.1f, nord, "armadio") }
+                "macchinette" -> fila(nord, "macchinetta", 1.4f)
+                "bar" -> { metti(s.x0 + l * 0.3f, nord + 0.2f, "bancone"); righe("tavolo", 3.4f, 3f, 4f) }
+                "officina" -> { fila(nord, "banco_lavoro", 3f); metti(s.x1 - 0.2f, sud, "scaffale") }
+                "caldaie" -> fila(nord, "caldaia", 2.2f)
             }
-            // corridoi: armadietti a scuola, piante altrove, contro il muro a nord ogni tanto
-            val passo = if (genere == "scuola") 3 else 9
-            for (z in 1 until zona.alto) for (x in 0 until zona.largo) {
-                if (zona.classe(x, z) != Classe.PIAZZA || zona.classe(x, z - 1) != Classe.MURO || !zona.aperta(x, z)) continue
-                if (Math.floorMod(x * 7 + z * 3, passo) != 0) continue
-                // non davanti a una porta: ai lati ci deve essere muro anche sopra
-                if (zona.classe(x - 1, z - 1) != Classe.MURO || zona.classe(x + 1, z - 1) != Classe.MURO) continue
-                out += Mobile(x + 0.5f, z + 0.35f, if (genere == "scuola") "armadietti" else if (genere == "galleria") "panchina" else "pianta")
-            }
-            return out
         }
+        // corridoi: armadietti a scuola, panchine in galleria, piante in casa, contro il muro a nord ogni tanto
+        val g = genere(zona)
+        val passo = if (g == "scuola") 3 else 9
+        for (z in 1 until zona.alto) for (x in 1 until zona.largo - 1) {
+            if (zona.classe(x, z) != Classe.PIAZZA || zona.classe(x, z - 1) != Classe.MURO || !zona.aperta(x, z)) continue
+            if (zona.stanza(x, z) != null || Math.floorMod(x * 7 + z * 3, passo) != 0) continue
+            // non davanti a una porta: ai lati ci deve essere muro anche sopra
+            if (zona.classe(x - 1, z - 1) != Classe.MURO || zona.classe(x + 1, z - 1) != Classe.MURO) continue
+            out += Mobile(x + 0.5f, z + 0.35f, when (g) { "scuola" -> "armadietti"; "galleria" -> "panchina"; else -> "pianta" })
+        }
+        return out
     }
 }

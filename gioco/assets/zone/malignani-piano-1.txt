@@ -171,3 +171,15 @@ CHEST|chest_malignani-piano-1_5|26|29|PICCOLA|Chest piccola|Sotto l'ultima fila 
 PORTA|scale_malignani-piano-1_1|38|40|malignani-sotterraneo;38;40|Scale sud: giù, sotterraneo|Le scale.
 PORTA|scale_malignani-piano-1_2|38|6|malignani-piano-2;38;6|Scale nord: su, piano 2|Le scale.
 PORTA|uscita_malignani-piano-1|86|21|udine-centro;39;90|Uscita|Si torna fuori.
+stanze
+stairs|33|3|43|9|Scale nord
+aula|33|11|43|19|Aula 1A
+aula|33|21|43|27|Aula 1B
+bagni|33|29|43|35|Bagni
+stairs|33|37|43|43|Scale sud
+aula|33|45|43|51|Aula 1C
+office|51|3|61|9|Segreteria
+salaprof|51|11|61|17|Sala prof
+aula|51|25|61|33|Aula 1D
+aula|51|35|61|43|Aula 1E
+lab|51|45|61|51|Lab. di fisica

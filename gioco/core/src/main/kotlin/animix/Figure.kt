@@ -472,7 +472,7 @@ object Figure {
     /** Tutti i mobili che Stanze sa mettere. */
     val MOBILI = listOf("divano", "tv", "libreria", "pianta", "tavolino", "letto", "armadio", "scrivania", "cucina", "frigo",
         "tavolo", "vasca", "lavandino", "scaffale", "scatole", "bancone", "schermo", "poltrona", "lavagna", "cattedra", "banco",
-        "spalliera", "canestro", "panca", "armadietti", "panchina")
+        "spalliera", "canestro", "panca", "armadietti", "panchina", "computer", "lab", "macchinetta", "banco_lavoro", "caldaia")
 
     /** Larghezza, altezza e quanto sta sollevato da terra, in caselle (come le persone: 20 pixel per casella). */
     fun misura(tipo: String): Triple<Float, Float, Float> = misure.getOrPut(tipo) {
@@ -573,6 +573,25 @@ object Figure {
                 t.r(0, 0, 21, 29, col)
                 for (k in 0..2) { val x = 1 + k * 7; t.r(x, 1, x + 5, 28, piu(col, 18)); t.r(x + 1, 3, x + 4, 3, piu(col, -20))
                     t.r(x + 1, 5, x + 4, 5, piu(col, -20)); t.r(x + 4, 14, x + 4, 16, metallo) } }
+            "computer" -> { t = Tela(18, 16)
+                t.r(0, 7, 17, 8, c("dcb57e")); t.r(1, 9, 1, 15, metallo); t.r(16, 9, 16, 15, metallo)
+                t.r(4, 0, 13, 6, c("2a2d34")); t.r(5, 1, 12, 5, c("4f8fd0")); t.r(6, 2, 8, 2, c("a8d8f0")); t.r(8, 6, 9, 6, c("2a2d34"))
+                t.r(3, 7, 9, 7, c("e8e8e8")) }
+            "lab" -> { t = Tela(32, 16)
+                t.r(0, 5, 31, 7, c("2b2f3a")); t.r(1, 8, 30, 15, c("eeeae2")); t.r(15, 8, 16, 15, c("cfcac0"))
+                t.r(4, 1, 5, 4, c("a8d8f0")); t.p(4, 3, c("43a047")); t.r(10, 0, 11, 4, c("a8d8f0")); t.p(10, 3, c("e53935"))
+                t.r(24, 2, 27, 4, metallo); t.r(25, 0, 26, 1, metallo) }
+            "macchinetta" -> { t = Tela(16, 30)
+                t.r(0, 0, 15, 29, c("c0392b")); t.r(2, 2, 10, 20, c("2a2d34"))
+                for (y in 4 until 20 step 4) for (x in 3 until 10 step 3) t.r(x, y, x + 1, y + 1, listOf(c("f2d14b"), c("43a047"), c("2f6fdb"))[(x + y) % 3])
+                t.r(12, 4, 14, 8, c("2a2d34")); t.r(12, 10, 14, 11, c("f2d14b")); t.r(3, 23, 10, 26, c("1a1a20")) }
+            "banco_lavoro" -> { t = Tela(30, 18)
+                t.r(0, 6, 29, 8, c("8a6a44")); t.r(1, 9, 2, 17, c("5a4a3a")); t.r(27, 9, 28, 17, c("5a4a3a")); t.r(3, 12, 26, 13, c("5a4a3a"))
+                t.r(2, 0, 27, 5, c("6d7480")); for (x in 4..24 step 5) { t.r(x, 1, x, 4, metallo); t.r(x - 1, 1, x + 1, 1, metallo) }
+                t.r(18, 4, 23, 5, c("e53935")) }
+            "caldaia" -> { t = Tela(20, 30)
+                t.r(1, 4, 18, 29, c("b8c0c8")); t.r(0, 4, 19, 6, metallo); t.r(4, 0, 5, 4, metallo); t.r(14, 0, 15, 4, metallo)
+                t.r(5, 10, 14, 15, c("2a2d34")); t.r(7, 12, 8, 13, c("e85a2a")); t.r(11, 12, 12, 13, c("6ad06a")); t.r(1, 26, 18, 26, c("7a8088")) }
             "panchina" -> return panchina()
             else -> { t = Tela(8, 8); t.r(0, 0, 7, 7, c("ff00ff")) }
         }

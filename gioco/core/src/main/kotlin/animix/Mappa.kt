@@ -25,6 +25,14 @@ enum class Classe(hex: String, val calpestabile: Boolean = true, val altezza: Fl
 enum class GenereCosa { ALLENATORE, PALESTRA, NEGOZIO, PERSONA, CHEST, FERMATA, TRENO, CASA, PORTA }
 
 /** Qualcosa sulla mappa: un NPC, una palestra, una chest, una fermata, una casa. Viene dai segnalini dei PNG. */
+/**
+ * Una stanza di un interno: [tipo] come nelle piante (aula, bagni, cucina, camera, soggiorno, negozio, cinema, bar, lab,
+ * palestra, biblioteca, stairs...), il nome e il pavimento in caselle, bordi compresi (i muri sono appena fuori).
+ */
+class Stanza(val tipo: String, val nome: String, val x0: Int, val z0: Int, val x1: Int, val z1: Int) {
+    fun contiene(x: Int, z: Int) = x in x0..x1 && z in z0..z1
+}
+
 class Cosa(
     val genere: GenereCosa,
     val id: String,
@@ -68,7 +76,12 @@ class Zona(
     val interno: Boolean = false,
     /** Da una zona interna, dove si esce dal bordo: "zona;x;z". */
     val uscita: String = "",
+    /** Le stanze di una zona interna (vuoto fuori). */
+    val stanze: List<Stanza> = emptyList(),
 ) {
+    /** La stanza della casella, o null (corridoio, cortile, fuori). */
+    fun stanza(x: Int, z: Int): Stanza? = stanze.firstOrNull { it.contiene(x, z) }
+
     fun classe(x: Int, z: Int): Classe? = if (x in 0 until largo && z in 0 until alto) Classe.entries[classi[z * largo + x].toInt()] else null
     fun notturna(x: Int, z: Int) = x in 0 until largo && z in 0 until alto && notte[z * largo + x]
     fun aperta(x: Int, z: Int) = x in 0 until largo && z in 0 until alto && aperte[z * largo + x]
@@ -281,7 +294,12 @@ class Zona(
                 i += alto
             }
             while (i < righe.size && righe[i] != "cose") i++
-            val cose = righe.drop(i + 1).filter { it.isNotBlank() }.mapNotNull { riga ->
+            val inizioStanze = righe.indexOf("stanze").let { if (it < 0) righe.size else it }
+            val stanze = righe.drop(inizioStanze + 1).filter { it.isNotBlank() }.mapNotNull { riga ->
+                val p = riga.split('|')
+                runCatching { Stanza(p[0], p.getOrElse(5) { p[0] }, p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toInt()) }.getOrNull()
+            }
+            val cose = righe.subList(minOf(i + 1, inizioStanze), inizioStanze).filter { it.isNotBlank() }.mapNotNull { riga ->
                 val p = riga.split('|')
                 runCatching {
                     Cosa(GenereCosa.valueOf(p[0]), p[1], p[2].toInt(), p[3].toInt(), p.getOrElse(4) { "" }, p.getOrElse(5) { "" }, p.getOrElse(6) { "" })
@@ -300,7 +318,7 @@ class Zona(
                 testa["png"] ?: "$id.png", testa["pngP"]?.toInt() ?: 4, testa["pngOx"]?.toInt() ?: 20, testa["pngOy"]?.toInt() ?: 84,
                 testa["erba"] ?: "Parchi", testa["colle"] ?: "Castello", testa["urbano"] ?: "Centro", classi, notte, aperte,
                 cose.filter { c -> c.genere != GenereCosa.ALLENATORE || Personaggi.esiste(c.id) },
-                interno = testa["interno"] == "1", uscita = testa["uscita"] ?: "")
+                interno = testa["interno"] == "1", uscita = testa["uscita"] ?: "", stanze = stanze)
         }
     }
 }

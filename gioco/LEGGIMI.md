@@ -1,6 +1,6 @@
 # Animix: il gioco
 
-Versione 0.11: si gioca da soli e online con gli amici. Kotlin con libGDX. Le regole e i dati vengono dal vault Obsidian (`../Animix Vault`).
+Versione 0.12: si gioca da soli e online con gli amici. Kotlin con libGDX. Le regole e i dati vengono dal vault Obsidian (`../Animix Vault`).
 
 ## Cosa c'è
 
@@ -21,6 +21,8 @@ Versione 0.11: si gioca da soli e online con gli amici. Kotlin con libGDX. Le re
 - **Location:** in ogni mappa è aperta la parte attorno a palestre, negozi, case, allenatori e chest (circa 45 metri), i parchi interi che la toccano (per esempio tutto Parco Moretti) e le vie vicine che fanno un giro. Le vie si aprono a tratti interi, da incrocio a incrocio (con le linee delle strade di OpenStreetMap): o sono aperte da parte a parte, o si chiudono già all'incrocio. Niente vicoli ciechi: i tratti che finirebbero nel nulla si tolgono, quelli vicini si collegano se basta un pezzo corto (fino a 80 metri). Il resto è chiuso: più scuro, con una staccionata. Tra una location e l'altra si cammina sulle strade vere (i percorsi del PNG "Udine: le strade tra le zone"). Le parti aperte le calcola `strumenti/zone_aperte.py`: i percorsi passano anche sui ponti e ogni mappa è tutta collegata. Niente parchi aperti a metà: un parco o si apre tutto (un parchetto con i suoi vialetti) o si chiude. Poi ci sono i ritocchi a mano, zona per zona, in `strumenti/ritocchi_zone.py`: resta aperto solo quello che serve (i posti con le cose, i parchi veri, i percorsi tra le zone).
 - **Vita nelle mappe:** panchine, cespugli e fiori nei parchi, lampioni (accesi di notte), cestini, fontane e fioriere nelle piazze, auto nei parcheggi, bici. Passanti che camminano per conto loro, qualcuno con il cane: avvicinati e tocca "!" per sentire cosa dicono.
 - **Passare da una mappa all'altra:** le mappe sanno dove stanno davvero, quindi uscendo da un lato si entra nella mappa che c'è lì. Entrando nel riquadro di una mappa più dettagliata (per esempio il Castello dentro il centro) si passa a quella.
+- **Trucchi (Menu → Trucchi):** teletrasporto in ogni zona o accanto a ogni cosa, soldi, qualsiasi animale al livello 5, 25 o 50, oggetti oltre il limite dello zaino, cura e +5 livelli alla squadra, livelli dell'allenatore, ora del giorno avanti (non si salva: alla riapertura torna l'ora vera), chest chiuse di nuovo e allenatori di nuovo sfidabili. Si salva come una partita normale, anche online. Dal PC: `--finestra=trucchi` o `--finestra=trucchi-animali`.
+- **Acqua:** più chiara vicino alla riva e più blu in mezzo, con le increspature e la schiuma lungo le rive. L'acqua accanto alla parte aperta si vede colorata anche se non ci si cammina. Si controlla senza aprire il gioco con `animix.desktop.FoglioAcquaKt`.
 - **Interni:** le 3 scuole (porte in Udine centro), la galleria di Città Fiera e le case dei giocatori. Fuori c'è una porta con la freccia gialla: si entra toccandola o con "!". Dentro la mappa diventa solo l'edificio; i piani delle scuole sono zone diverse, collegate dalle scale. Si esce dalla porta d'uscita o dal bordo, e si torna davanti alla porta. Dentro non ci sono animali selvatici, tranne nel verde. Le zone interne le prepara `strumenti/interni.py`.
 - **Mappa (bottone o tasto M):** mostra il PNG della zona, o quello di tutta la città, con il punto dove sei. Si ingrandisce con due dita (su PC con la rotella), si sposta trascinando, doppio tocco per tornare normale. La spunta "Dove non puoi andare" mette le ombre sulle parti chiuse.
 - **Movimento libero:**
@@ -103,7 +105,7 @@ Altri argomenti: `--schermata=lotta --contro=luca`, `--qte=Mirino`, `--nome=Roma
 .\gradlew :android:assembleDebug
 ```
 
-L'APK esce in `android/build/outputs/apk/debug/android-debug.apk`; una copia è in `Animix-0.11.apk`.
+L'APK esce in `android/build/outputs/apk/debug/android-debug.apk`; una copia è in `Animix-0.12.apk`.
 
 ## Aggiornare i dati dal vault
 

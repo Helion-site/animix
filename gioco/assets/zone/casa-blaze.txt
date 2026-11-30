@@ -124,3 +124,9 @@ aperte
 .59#.
 cose
 PORTA|uscita_casa-blaze|38|41|gorizia-parco-casa;108;230|Uscita|Si torna fuori.
+stanze
+camera|11|7|23|17|Camera
+bagni|25|7|31|17|Bagno
+cucina|33|7|49|17|Cucina
+soggiorno|11|23|33|31|Soggiorno
+ripostiglio|43|23|49|31|Ripostiglio

@@ -181,7 +181,6 @@ object Trame {
                         this[x, y] = c
                     }
                 }
-                if (nome == "legno_palestra" && v == 0) for (x in 0 until T) this[x, 7] = rgb("d84a4a")
             }
             "piastrelle" -> piastrelle(rgb("efebe2"), rgb("cfcac0"), rgb("dcd7cd"), 8, rnd)
             "bagno" -> piastrelle(rgb("d8ecf2"), rgb("c4e0ea"), rgb("a9c3cc"), 4, rnd).apply {

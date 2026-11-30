@@ -2,6 +2,7 @@ package animix.desktop
 
 import animix.Classe
 import animix.Figure
+import animix.Stanze
 import animix.Suolo
 import animix.regole.Oggetti
 import animix.Trame
@@ -44,6 +45,17 @@ fun main(args: Array<String>) {
             foglio.drawPixmap(p, dx * lato, dz * lato)
             p.dispose()
         }
+        // negli interni anche i mobili, al loro posto (il punto a terra è in basso al centro della figura)
+        if (zona.interno) for (m in Stanze.mobili(zona)) {
+            val p = Figure.mobile(m.tipo)
+            val s = Trame.T / 20f
+            val w = (p.width * s).toInt()
+            val h = (p.height * s).toInt()
+            val px = ((m.x - meglio.first * L) * Trame.T - w / 2f).toInt()
+            val py = ((m.z - meglio.second * L) * Trame.T - h).toInt()
+            foglio.drawPixmap(p, 0, 0, p.width, p.height, px, py, w, h)
+            p.dispose()
+        }
         salva("suolo_$id.png", foglio)
         println("$id: pezzi ${meglio.first},${meglio.second} con $quante caselle aperte")
     }
@@ -79,7 +91,7 @@ fun main(args: Array<String>) {
         Figure.panchina(), Figure.lampione(), Figure.cestino(), Figure.cespuglio(), Figure.fioriera(), Figure.fiorellini(),
         Figure.bici(), Figure.fontana(), Figure.auto(Trame.rgb("d84a4a")), Figure.auto(Trame.rgb("2f6fdb")))
     val mobili = Figure.MOBILI.map { Figure.mobile(it) }
-    val righe = listOf(persone.take(13), persone.drop(13), icone, oggetti, mobili.take(13), mobili.drop(13))
+    val righe = listOf(persone.take(13), persone.drop(13), icone, oggetti) + mobili.chunked(11)
     val largoF = righe.maxOf { r -> r.sumOf { it.width * k + 8 } }
     val altoF = righe.sumOf { r -> r.maxOf { it.height } * k + 12 }
     val figure = Pixmap(largoF, altoF, Pixmap.Format.RGBA8888)
