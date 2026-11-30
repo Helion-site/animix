@@ -1,7 +1,9 @@
 package animix.desktop
 
 import animix.Classe
+import animix.Figure
 import animix.Suolo
+import animix.regole.Oggetti
 import animix.Trame
 import animix.Zona
 import com.badlogic.gdx.Gdx
@@ -64,4 +66,35 @@ fun main(args: Array<String>) {
     }
     salva("atlanti.png", foglio)
     println("atlanti: ${parti.size} immagini")
+
+    // persone, icone degli oggetti e oggetti del mondo, ingranditi 4 volte, una riga per gruppo
+    val persone = listOf(Figure.allenatore()) +
+        listOf("Silvy", "Roma", "Xenom", "Endy", "Blaze", "Shay", "Maren").map { Figure.persona("giocatore_$it") } +
+        listOf("postino", "nini", "bepi", "mirela", "catine", "tifoso", "pieri", "edicola", "ines", "angelo",
+            "luca", "giulia", "rita", "noemi", "marta", "denis", "passante_1", "passante_2").map { Figure.persona(it) }
+    val icone = Oggetti.tutti.mapNotNull { Figure.icona(it.id) }
+    val oggetti = listOf(Figure.chest(Trame.rgb("8d5a34"), Trame.rgb("4a4a52"), false),
+        Figure.chest(Trame.rgb("9ea4aa"), Trame.rgb("5f6670"), false), Figure.chest(Trame.rgb("e0a82e"), Trame.rgb("8a5a10"), true),
+        Figure.fermata(), Figure.cartello(), Figure.cassetta(), Figure.fumetto(), Figure.moneta(), Figure.uovo(),
+        Figure.panchina(), Figure.lampione(), Figure.cestino(), Figure.cespuglio(), Figure.fioriera(), Figure.fiorellini(),
+        Figure.bici(), Figure.fontana(), Figure.auto(Trame.rgb("d84a4a")), Figure.auto(Trame.rgb("2f6fdb")))
+    val righe = listOf(persone.take(13), persone.drop(13), icone, oggetti)
+    val largoF = righe.maxOf { r -> r.sumOf { it.width * k + 8 } }
+    val altoF = righe.sumOf { r -> r.maxOf { it.height } * k + 12 }
+    val figure = Pixmap(largoF, altoF, Pixmap.Format.RGBA8888)
+    figure.setColor(0.55f, 0.72f, 0.45f, 1f)
+    figure.fill()
+    figure.filter = Pixmap.Filter.NearestNeighbour
+    var y = 0
+    for (r in righe) {
+        var xf = 4
+        for (p in r) {
+            figure.drawPixmap(p, 0, 0, p.width, p.height, xf, y, p.width * k, p.height * k)
+            xf += p.width * k + 8
+            p.dispose()
+        }
+        y += r.maxOf { it.height } * k + 12
+    }
+    salva("figure.png", figure)
+    println("figure: ${persone.size} persone, ${icone.size} icone, ${oggetti.size} oggetti")
 }
