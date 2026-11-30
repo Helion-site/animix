@@ -62,7 +62,7 @@ In un angolo dello schermo c'è sempre una **piccola cartina**. Se la tocchi, si
 - Il centro di Gorizia, con Via Duca d'Aosta, Via Aquileia e la stazione **Gorizia Centrale**.
 - Luoghi visibili: **Parco della Rimembranza** e il fiume **Isonzo** in alto a sinistra.
 - Nel gioco: una **palestra boss** al centro, la stazione con il treno per Udine e la casa di Blaze, Maren e Shay.
-- Le mappe a tile di Gorizia, fatte con le strade vere, sono in [[Gorizia]]. I parchi di Udine sono in [[Parchi di Udine]].
+- Le mappe a tile di Gorizia, fatte con le strade vere, sono in [[Gorizia]]. I parchi di Udine sono in [[Parchi di Udine]], la stazione in [[Stazione di Udine]].
 
 ---
 

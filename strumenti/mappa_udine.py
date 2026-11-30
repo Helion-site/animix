@@ -149,8 +149,16 @@ FONT = "C:/Windows/Fonts/segoeui.ttf"
 FONTB = "C:/Windows/Fonts/segoeuib.ttf"
 _fc = {}
 def font(size, bold=False):
+    """Segoe UI su Windows; su Linux (per esempio nel cloud) DejaVu Sans."""
     if (size, bold) not in _fc:
-        _fc[(size, bold)] = ImageFont.truetype(FONTB if bold else FONT, size)
+        for nome in ((FONTB, "DejaVuSans-Bold.ttf") if bold else (FONT, "DejaVuSans.ttf")):
+            try:
+                _fc[(size, bold)] = ImageFont.truetype(nome, size)
+                break
+            except OSError:
+                continue
+        else:
+            _fc[(size, bold)] = ImageFont.load_default(size)
     return _fc[(size, bold)]
 
 CAT = dict(boss="#7b3fbf", servizio="#2f6fdb", allenatore="#d64545", gente="#e08a1e", chest="#9b5a1a",

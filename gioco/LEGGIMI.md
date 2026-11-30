@@ -1,6 +1,6 @@
 # Animix: il gioco
 
-Versione 0.8: si gioca da soli e online con gli amici. Kotlin con libGDX. Le regole e i dati vengono dal vault Obsidian (`../Animix Vault`).
+Versione 0.9: si gioca da soli e online con gli amici. Kotlin con libGDX. Le regole e i dati vengono dal vault Obsidian (`../Animix Vault`).
 
 ## Cosa c'è
 
@@ -18,7 +18,7 @@ Versione 0.8: si gioca da soli e online con gli amici. Kotlin con libGDX. Le reg
 - **Le mappe sono i PNG del vault:** il mondo è la stessa griglia di caselle dei PNG, alzata in 2.5D. Si cammina solo dentro le mappe e non sugli edifici, sui muri o nell'acqua. Le zone sono 12:
   - a Udine: le strade tra le zone, il centro, il Castello, Parco Moretti, la stazione, lo stadio, Pasian di Prato e Città Fiera;
   - a Gorizia: tutta Gorizia, la stazione, il centro e il castello, il parco e la casa.
-- **Location:** in ogni mappa è aperta la parte attorno a palestre, negozi, case, allenatori e chest (circa 45 metri), i parchi interi che la toccano (per esempio tutto Parco Moretti) e le vie vicine che fanno un giro. Niente vicoli ciechi: le vie che porterebbero nel nulla restano chiuse, i collegamenti sono doppi quando si può. Il resto è chiuso: più scuro, con una staccionata. Tra una location e l'altra si cammina sulle strade vere (i percorsi del PNG "Udine: le strade tra le zone"). Le parti aperte le calcola `strumenti/zone_aperte.py`: i percorsi passano anche sui ponti e ogni mappa è tutta collegata.
+- **Location:** in ogni mappa è aperta la parte attorno a palestre, negozi, case, allenatori e chest (circa 45 metri), i parchi interi che la toccano (per esempio tutto Parco Moretti) e le vie vicine che fanno un giro. Le vie si aprono a tratti interi, da incrocio a incrocio (con le linee delle strade di OpenStreetMap): o sono aperte da parte a parte, o si chiudono già all'incrocio. Niente vicoli ciechi: i tratti che finirebbero nel nulla si tolgono, quelli vicini si collegano se basta un pezzo corto (fino a 80 metri). Il resto è chiuso: più scuro, con una staccionata. Tra una location e l'altra si cammina sulle strade vere (i percorsi del PNG "Udine: le strade tra le zone"). Le parti aperte le calcola `strumenti/zone_aperte.py`: i percorsi passano anche sui ponti e ogni mappa è tutta collegata.
 - **Vita nelle mappe:** panchine, cespugli e fiori nei parchi, lampioni (accesi di notte), cestini, fontane e fioriere nelle piazze, auto nei parcheggi, bici. Passanti che camminano per conto loro, qualcuno con il cane: avvicinati e tocca "!" per sentire cosa dicono.
 - **Passare da una mappa all'altra:** le mappe sanno dove stanno davvero, quindi uscendo da un lato si entra nella mappa che c'è lì. Entrando nel riquadro di una mappa più dettagliata (per esempio il Castello dentro il centro) si passa a quella.
 - **Mappa (bottone o tasto M):** mostra il PNG della zona, o quello di tutta la città, con il punto dove sei. Si ingrandisce con due dita (su PC con la rotella), si sposta trascinando, doppio tocco per tornare normale. La spunta "Dove non puoi andare" mette le ombre sulle parti chiuse.
@@ -102,7 +102,7 @@ Altri argomenti: `--schermata=lotta --contro=luca`, `--qte=Mirino`, `--nome=Roma
 .\gradlew :android:assembleDebug
 ```
 
-L'APK esce in `android/build/outputs/apk/debug/android-debug.apk`; una copia è in `Animix-0.8.apk`.
+L'APK esce in `android/build/outputs/apk/debug/android-debug.apk`; una copia è in `Animix-0.9.apk`.
 
 ## Aggiornare i dati dal vault
 
@@ -116,7 +116,7 @@ python ..\strumenti\genera_schede.py
 python ..\strumenti\esporta_gioco.py
 ```
 
-Quando cambiano le mappe PNG o i loro script (`mappa_udine.py`, `mappa_parchi.py`, `mappa_zone_udine.py`, `mappa_gorizia.py`):
+Quando cambiano le mappe PNG o i loro script (`mappa_udine.py`, `mappa_parchi.py`, `mappa_stazione.py`, `mappa_zone_udine.py`, `mappa_gorizia.py`):
 
 ```powershell
 python ..\strumenti\zone_png.py

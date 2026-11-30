@@ -42,7 +42,7 @@ Le zone sono messe più o meno come nella realtà: Città Fiera a nord-ovest, Pa
 | Città Fiera (rosso, in alto a sinistra) | Palestra boss, fermata del bus (vedi [[Città Fiera]]). Lungo la strada verso il centro c'è lo **stadio** con una palestra (vedi [[Parchi di Udine]]) |
 | Pasian di Prato (in fondo alla strada verso ovest) | Piscina, casa di **Roma** con palestra, fermata del bus (vedi [[Pasian di Prato]]) |
 | Centro (nero) | Attaccato c'è il **Castello di Udine** con la palestra boss. Attorno ci sono 3 scuole, ognuna con una palestra: **Malignani** (a nord-ovest, sopra), **Zanon** (a nord-ovest, sotto) e **Copernico** (a est) |
-| Stazione (marrone, a sud del centro) | Treno per Gorizia, fermata del bus. A sud c'è un parco piccolo |
+| Stazione (marrone, a sud del centro) | Treno per Gorizia, fermata del bus. A sud c'è un parco piccolo (vedi [[Stazione di Udine]]) |
 | Parco grande (a ovest della stazione): **Parco Moretti** | Casa di **Endy** sopra il parco e casa di **Xenom** sotto, ognuna con la sua palestra. Fermata del bus |
 | Sud-est (in fondo alla strada che parte dalla stazione) | Casa di **Silvy**, la più in basso, con palestra e fermata del bus |
 

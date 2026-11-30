@@ -11,6 +11,7 @@ Uso:  python mappa_zone_udine.py CARTELLA_USCITA
 import heapq, json, math, sys
 import mappa_udine as mu
 import mappa_gorizia as mg
+import mappa_stazione as ms
 
 C = mu.COL
 # riquadri (sud, ovest, nord, est) di tutte le mappe di Udine, per riportare le posizioni sulla mappa grande
@@ -19,7 +20,7 @@ BB_FIERA = (46.0815, 13.1730, 46.0915, 13.1900)
 BB_STRADE = (46.0400, 13.1680, 46.0920, 13.2520)
 BB_STADIO = (46.0780, 13.1960, 46.0845, 13.2100)
 BB_MORETTI = (46.0580, 13.2205, 46.0635, 13.2290)
-BB_STAZIONE = (46.0490, 13.2370, 46.0575, 13.2490)
+BB_STAZIONE = ms.BB                                  # la mappa della stazione
 BB_CENTRO = (46.0575, 13.2255, 46.0705, 13.2475)
 
 CASA_ROMA = (720, 260)          # posizione inventata, nel riquadro di Pasian
@@ -176,8 +177,8 @@ def strade(out):
     pasian_bus = P(BB_PASIAN, 608, 471)
     piscina = P(BB_PASIAN, 1135, 1035)
     roma = P(BB_PASIAN, *CASA_ROMA)
-    stazione = P(BB_STAZIONE, 462, 34)
-    silvy = P(BB_STAZIONE, 770, 560)
+    stazione = P(BB_STAZIONE, *ms.FERMATA)
+    silvy = P(BB_STAZIONE, *ms.CASA_SILVY)
     moretti_bus = P(BB_MORETTI, 527, 309)
     endy, xenom = P(BB_MORETTI, 255, 140), P(BB_MORETTI, 270, 400)
     giardin = Q(46.06630, 13.23800)

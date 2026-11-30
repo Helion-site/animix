@@ -142,6 +142,42 @@ class Vie:
                     return True
         return False
 
+    def dentro_senza(self, af, nodo, proprie):
+        """Il capo di un tratto tocca qualcosa di aperto che non è il tratto stesso?"""
+        x, y = self.pos[nodo]
+        xi, yi = int(x), int(y)
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                xx, yy = xi + dx, yi + dy
+                if 0 <= xx < self.w and 0 <= yy < self.h:
+                    k = yy * self.w + xx
+                    if af[k] and k not in proprie:
+                        return True
+        return False
+
+    def togli_ciechi(self, af, protetti):
+        """I tratti aperti che finiscono nel nulla (un capo non tocca niente di aperto) si chiudono, finché ce ne sono."""
+        tolti = 0
+        cambiato = True
+        while cambiato:
+            cambiato = False
+            for i in list(self.aperti):
+                if i in protetti:
+                    continue
+                t = self.lista[i]
+                proprie = set(t.celle.tolist())
+                if self.dentro_senza(af, t.a, proprie) and self.dentro_senza(af, t.b, proprie):
+                    continue
+                af[t.celle] = False
+                self.aperti.discard(i)
+                for n in (t.a, t.b):
+                    for j in self.nodi[n]:
+                        if j in self.aperti:
+                            af[self.lista[j].celle] = True
+                tolti += 1
+                cambiato = True
+        return tolti
+
     def apri(self, aperta_flat, i):
         self.aperti.add(i)
         aperta_flat[self.lista[i].celle] = True
@@ -190,6 +226,34 @@ class Vie:
                 while prec[n] is not None:
                     n, j = prec[n]
                     self.apri(af, j)
+
+
+def ripara_diagonali(aperta, tiles, cammina, bloccato):
+    """
+    Due caselle aperte che si toccano solo per lo spigolo non si possono attraversare nel gioco:
+    si apre la casella d'angolo (se serve diventa via), così le vie strette in diagonale restano percorribili.
+    """
+    h, w = aperta.shape
+    for dy, dx in ((1, 1), (1, -1)):
+        ys, xs = np.nonzero(aperta)
+        for y, x in zip(ys.tolist(), xs.tolist()):
+            y2, x2 = y + dy, x + dx
+            if not (0 <= y2 < h and 0 <= x2 < w) or not aperta[y2, x2] or aperta[y, x2] or aperta[y2, x]:
+                continue
+            gomiti = [(e1, e2) for e1, e2 in ((y, x2), (y2, x)) if not bloccato[e1, e2]]
+            if not gomiti:
+                continue
+            fatto = False
+            for ey, ex in gomiti:
+                if cammina[ey, ex]:
+                    aperta[ey, ex] = True
+                    fatto = True
+                    break
+            if not fatto:
+                ey, ex = gomiti[0]
+                tiles[ey, ex] = tiles[y, x] if tiles[y, x] in VIE else mu.ID["strada"]
+                cammina[ey, ex] = True
+                aperta[ey, ex] = True
 
 
 def vicini_aperti(aperta):
@@ -372,21 +436,24 @@ def calcola(zone, cose, rotte, ancore_extra, casella, a_latlon_casella, citta_di
             corridoio = np.zeros((h, w), bool)
             for rotta in rotte.get(citta_di(z["id"]), []):
                 linea(corridoio, z, rotta, r, cammina, casella)
-            protette_vie = corridoio | ponti
-            for x, y in entrate:
-                disco(protette_vie, x, y, max(r, 2))
             tutte = np.zeros(h * w, bool)
             for t in lista:
                 tutte[t.celle] = True
             tutte = tutte.reshape(h, w)
+            # dei corridoi restano solo i pezzi che non sono vie (ponti, piazze): le vie si aprono intere o niente
+            protette_vie = (corridoio & ~tutte) | ponti
+            for x, y in entrate:
+                disco(protette_vie, x, y, max(r, 2))
             af = (aperta & ~(tutte & ~protette_vie)).ravel().copy()
             vie = Vie(lista, pos, w, h, tm)
             celle_cose = np.array([c[3] * w + c[2] for c in cose[z["id"]]], dtype=np.int64)
             cf = corridoio.ravel()
+            protetti_tratti = set()
             for i, t in enumerate(lista):
                 sulla_rotta = len(t.centro) > 0 and cf[t.centro].mean() >= 0.6
                 if sulla_rotta or np.isin(celle_cose, t.celle).any():
                     vie.apri(af, i)
+                    protetti_tratti.add(i)
             vie.due_capi(af)
             vie.catene(af)
             aperta = af.reshape(h, w)
@@ -407,7 +474,9 @@ def calcola(zone, cose, rotte, ancore_extra, casella, a_latlon_casella, citta_di
         # tutto collegato: le parti staccate si uniscono con la strada più corta, che preferisce le vie;
         # se serve passa sull'acqua o su un muro, e lì diventa strada (un ponte, un varco)
         forzi = 0
-        for passata in range(2):
+        ciechi = 0
+        for passata in range(4):
+            ripara_diagonali(aperta, tiles, cammina, bloccato)
             for giro in range(12):
                 etichette, n = componenti(aperta)
                 if n <= 1:
@@ -448,13 +517,36 @@ def calcola(zone, cose, rotte, ancore_extra, casella, a_latlon_casella, citta_di
                         etichette[y, x] = principale
             aperta &= cammina & ~bloccato
             # i tratti aperti solo in parte si completano (e si ricollegano), poi si ricollega tutto
-            if passata == 0 and tm < 10:
+            if tm < 10 and passata < 3:
                 af = aperta.ravel().copy()
+                # i tratti aperti anche solo in parte si aprono interi: niente moncherini a metà via
                 for i, t in enumerate(vie.lista):
-                    if i not in vie.aperti and len(t.centro) and af[t.centro].any() and not af[t.centro].all():
+                    if i not in vie.aperti and len(t.centro) and af[t.centro].any():
                         vie.apri(af, i)
-                vie.due_capi(af)
-                vie.catene(af)
+                # i bordi delle vie larghe (caselle di via che non stanno in nessun tratto) si aprono con la via accanto
+                m = af.reshape(h, w)
+                orfane = np.isin(tiles, VIE) & cammina & ~tutte & ~bloccato
+                for _ in range(4):
+                    m = m | (dilata(m, 1) & orfane)
+                af = m.ravel().copy()
+                # i marciapiedi che corrono lungo una via aperta si aprono con lei (niente strisce chiuse accanto)
+                vicino = dilata(af.reshape(h, w), 2).ravel()
+                for i, t in enumerate(vie.lista):
+                    if i not in vie.aperti and len(t.centro) and vicino[t.centro].mean() >= 0.8:
+                        vie.apri(af, i)
+                if passata == 0:
+                    vie.due_capi(af)
+                    vie.catene(af)
+                elif passata == 1:
+                    # e i tratti che finiscono nel nulla si tolgono (tranne percorsi, cose e passaggi verso altre mappe)
+                    pf = passaggi.ravel()
+                    protetti = set(protetti_tratti)
+                    for i, t in enumerate(vie.lista):
+                        for n in (t.a, t.b):
+                            x, y = vie.pos[n]
+                            if 0 <= int(x) < w and 0 <= int(y) < h and pf[int(y) * w + int(x)]:
+                                protetti.add(i)
+                    ciechi = vie.togli_ciechi(af, protetti)
                 aperta = af.reshape(h, w) & cammina & ~bloccato
         # niente punte: si tolgono le caselle con un solo vicino aperto (tranne cose ed entrate)
         protette = np.zeros((h, w), bool)
@@ -469,5 +561,9 @@ def calcola(zone, cose, rotte, ancore_extra, casella, a_latlon_casella, citta_di
             aperta &= ~punte
         _, n = componenti(aperta)
         z["aperta"] = aperta
+        if tm < 10:
+            cf = aperta.ravel()
+            parziali = sum(1 for i, t in enumerate(vie.lista) if len(t.centro) and 0 < cf[t.centro].mean() < 0.9)
+            print(f"  {z['id']}: tratti di via aperti {len(vie.aperti)}, vicoli ciechi tolti {ciechi}, tratti ancora a metà {parziali}")
         print(f"  {z['id']}: aperto {100 * aperta.sum() / (w * h):.1f}%, {len(entrate)} entrate, "
               f"{int(forzati.sum())} caselle di ponte sui percorsi, {forzi} varchi aperti, parti staccate: {n}")

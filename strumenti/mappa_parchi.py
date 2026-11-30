@@ -2,7 +2,7 @@
 
 - Stadio Friuli e Parco Ardito Desio: il "verde sotto Città Fiera" del layout è lo stadio.
 - Parco Moretti: il parco grande, con le case di Endy (sopra) e Xenom (sotto).
-- Stazione di Udine e parco piccolo a sud (Parco Ilaria Alpi e Miran Hrovatin), con la casa di Silvy.
+(La stazione di Udine, con il parco piccolo e la casa di Silvy, ha il suo script: mappa_stazione.py.)
 
 Dati: OpenStreetMap (© OpenStreetMap contributors, ODbL). Posizioni di gioco in metri nel riquadro di ogni mappa.
 Uso:  python mappa_parchi.py CARTELLA_USCITA   (legge i dati da dati/parco_*_osm.json)
@@ -61,29 +61,7 @@ def moretti(out):
              case=[(255, 140, 1), (270, 400, 1)])
 
 
-def stazione(out):
-    d = carica("stazione", (46.0490, 13.2370, 46.0575, 13.2490))
-    gioco = [
-        (1, 360, 140, "servizio", "Nini, la bigliettaia", "Treno per Gorizia: biglietti e abbonamenti."),
-        (2, 462, 34, "fermata", "Fermata dell'autostazione", "La fermata del bus della stazione."),
-        (3, 445, 118, "chest", "Chest piccola", "Sul piazzale davanti alla stazione, dietro le biciclette."),
-        (4, 521, 721, "allenatore", "Noemi, porta a spasso il cane",
-         "Nel parco piccolo. Cane randagio, Merlo, Coccinella. Lv 8-12"),
-        (5, 560, 760, "chest", "Chest piccola", "Nel parco piccolo, vicino alle panchine."),
-        (6, 770, 560, "gente", "Casa di Silvy", "La casa più in basso, a sud-est della stazione. Posizione inventata."),
-        (7, 720, 610, "allenatore", "Rita, la signora dei gatti",
-         "Vicino a casa di Silvy. Gatto randagio, Gatto randagio, Topolino. Lv 5-8"),
-    ]
-    luoghi = [(381, 174, "Stazione di Udine", 0, -28), (460, 30, "Autostazione", 70, 0),
-              (521, 721, "Parco Ilaria Alpi e Miran Hrovatin", 0, -40), (583, 2, "Piazzale D'Annunzio", 0, 16)]
-    uscite = [(0.30, 0.015, "↑ centro di Udine", "mm"), (0.01, 0.30, "← Parco Moretti", "lm")]
-    mg.mappa(d, out, (0, 0, d["W"], d["H"]), 3, 4, "Udine · Stazione e parco piccolo",
-             "Prototipo · il treno per Gorizia, il parco a sud e la casa di Silvy", luoghi, gioco, CATS,
-             "Alla stazione", erba_semi=[(521, 721, 250)], uscite=uscite, case=[(770, 560, 1)])
-
-
 if __name__ == "__main__":
     out = sys.argv[1]
     stadio(f"{out}/parco-stadio.png")
     moretti(f"{out}/parco-moretti.png")
-    stazione(f"{out}/parco-stazione.png")

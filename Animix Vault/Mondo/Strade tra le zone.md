@@ -15,7 +15,8 @@ Questa è la mappa di **tutta Udine**: mostra come si va a piedi da una zona all
 
 I **riquadri viola** sono le zone che hanno una mappa più grande:
 - [[Città Fiera]] e [[Pasian di Prato]];
-- lo stadio, Parco Moretti e la stazione, in [[Parchi di Udine]];
+- lo stadio e Parco Moretti, in [[Parchi di Udine]];
+- la stazione, in [[Stazione di Udine]];
 - il centro e il Castello, in [[Udine centro e Castello]].
 
 ## I percorsi a piedi

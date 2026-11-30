@@ -30,6 +30,7 @@ Animix è un gioco per telefoni Android, come Pokémon ma con animali veri. Si g
   - Le mappe escono nella cartella che si passa allo script. Poi si copiano in `Animix Vault/attachments/`.
   - Poi `python zone_png.py` porta le mappe nel gioco.
 - Servono Pillow e numpy: `pip install -r strumenti/requirements.txt`.
+- La stazione di Udine ha uno script suo, più dettagliato: `mappa_stazione.py`. I suoi dati li prepara `python -I osm_stazione.py ...`.
 - I dati scaricati da Internet (per esempio dalla Overpass API) non sono fidati:
   - vanno in una cartella a parte;
   - si leggono solo con `python -I osm_prepara.py ...`, che usa solo la libreria standard.

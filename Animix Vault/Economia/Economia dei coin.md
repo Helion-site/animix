@@ -67,7 +67,7 @@ flowchart LR
 >
 > Le chest di Udine centro, tranne la grande del Castello, sono tutte nelle scuole: al Copernico 2 piccole e 1 media, allo Zanon 1 media, al Malignani 1 media. Anche Zanon e Malignani hanno una piccola ciascuno, presa da quelle delle strade. Vedi [[Copernico]], [[Zanon]] e [[Malignani]].
 >
-> Le altre chest sono nelle mappe di [[Parchi di Udine]], [[Pasian di Prato]], [[Città Fiera]] e [[Gorizia]]. Una piccola di Città Fiera è allo stadio. Le 4 piccole rimaste delle strade sono in [[Strade tra le zone]].
+> Le altre chest sono nelle mappe di [[Parchi di Udine]], [[Stazione di Udine]], [[Pasian di Prato]], [[Città Fiera]] e [[Gorizia]]. Una piccola di Città Fiera è allo stadio. Le 4 piccole rimaste delle strade sono in [[Strade tra le zone]].
 
 Gli **oggetti base** sono crocchette, cibo per tipo, miele, brodo caldo e sciroppo: uno a caso. Le probabilità sono in [[Probabilità]].
 

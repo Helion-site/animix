@@ -17,6 +17,7 @@ import numpy as np
 import mappa_udine as mu
 import mappa_gorizia as mg
 import mappa_parchi as mp
+import mappa_stazione as ms
 import mappa_zone_udine as mz
 import zone_aperte
 
@@ -85,10 +86,13 @@ def mappa_catturando(data, out, win, tm, P, titolo, sottotitolo, luoghi, gioco, 
         nm |= (cxm - zx) ** 2 + (cym - zy) ** 2 <= r * r
     nm &= np.isin(tiles, [mu.ID[c] for c in ("piazza", "strada", "sentiero", "viale")])
     registra(out, tiles, nm, pr, x0, y0, tm, P, [f for f in data["feats"] if f["c"] not in kw.get("togli", ())])
-    k = P / tm
+    aggiungi_segnalini(out, pr, P / tm, gioco, ([(casa[0], casa[1], 3)] if casa else []) + list(case))
+
+
+def aggiungi_segnalini(out, pr, k, gioco, tutte):
+    """Personaggi, chest e case di una mappa, con le coordinate vere."""
     for (n, mx, my, cat, nome, desc) in gioco:
         segnalini.append(dict(zona=_id(out), cat=cat, nome=nome, desc=desc, ll=a_latlon(pr, mx, my)))
-    tutte = ([(casa[0], casa[1], 3)] if casa else []) + list(case)
     for hx, hy, torri in tutte:
         segnalini.append(dict(zona=_id(out), cat="casa", nome="casa", desc="", ll=a_latlon(pr, hx, hy), torri=torri,
                               torri_ll=[a_latlon(pr, hx + ox * max(9 * k, 12) / k, hy + oy * max(9 * k, 12) / k)
@@ -96,6 +100,14 @@ def mappa_catturando(data, out, win, tm, P, titolo, sottotitolo, luoghi, gioco, 
 
 
 mg.mappa = mappa_catturando
+
+
+def stazione_udine(out):
+    """La stazione di Udine ha un suo disegnatore (mappa_stazione.py): restituisce già le caselle del gioco."""
+    r = ms.stazione(out)
+    pr = proiezione()
+    registra(out, r["tiles"], np.zeros(r["tiles"].shape, bool), pr, 0, 0, ms.TM, ms.P, r["feats"])
+    aggiungi_segnalini(out, pr, ms.P / ms.TM, r["gioco"], r["case"])
 
 
 def _id(out):
@@ -175,8 +187,8 @@ def rotte_tra_location():
     liberta = Q(46.06345, 13.23560)
     castello = Q(46.06441, 13.23607)
     pasian_bus = P(mz.BB_PASIAN, 608, 471)
-    stazione = P(mz.BB_STAZIONE, 462, 34)
-    silvy = P(mz.BB_STAZIONE, 770, 560)
+    stazione = P(mz.BB_STAZIONE, *ms.FERMATA)
+    silvy = P(mz.BB_STAZIONE, *ms.CASA_SILVY)
     moretti_bus = P(mz.BB_MORETTI, 527, 309)
     malignani, zanon, copernico = Q(46.06841, 13.22056), Q(46.06719, 13.22392), Q(46.07090, 13.24264)
     g = mz.grafo(d["feats"])
@@ -284,7 +296,7 @@ def main():
     centro_e_castello(cartella)
     mp.stadio(os.path.join(cartella, "parco-stadio.png"))
     mp.moretti(os.path.join(cartella, "parco-moretti.png"))
-    mp.stazione(os.path.join(cartella, "parco-stazione.png"))
+    stazione_udine(os.path.join(cartella, "parco-stazione.png"))
     mz.pasian(os.path.join(cartella, "pasian-di-prato.png"))
     mz.fiera(os.path.join(cartella, "citta-fiera.png"))
     mz.strade(os.path.join(cartella, "udine-strade.png"))

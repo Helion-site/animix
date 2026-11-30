@@ -21,7 +21,8 @@ creato: 2026-11-28
 - [[Malignani]]: prototipo della scuola con 2 piani, sotterraneo e campo da basket
 - [[Udine centro e Castello]]: la mappa a tile del centro, con le strade vere, e il colle del Castello
 - [[Gorizia]]: tutta Gorizia a tile, con stazione, parco e casa, centro e Castello
-- [[Parchi di Udine]]: lo stadio, Parco Moretti e la stazione con il parco piccolo
+- [[Parchi di Udine]]: lo stadio e Parco Moretti
+- [[Stazione di Udine]]: i binari, l'autostazione, il parco piccolo e la casa di Silvy
 - [[Pasian di Prato]]: Parco Missio, la piscina e la casa di Roma
 - [[Città Fiera]]: il centro commerciale con la palestra boss
 - [[Strade tra le zone]]: tutta Udine, con i percorsi a piedi tra le zone
