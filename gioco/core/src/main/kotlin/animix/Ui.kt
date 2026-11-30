@@ -192,9 +192,25 @@ class Voce(
     class Azione(val testo: String, val attiva: Boolean = true, val fai: () -> Unit)
 }
 
+/** Una carta del risultato di un pull: si gira da sola, una dopo l'altra. */
+class Carta(
+    val nome: String,
+    val rarita: String,
+    val icona: Texture?,
+    val colore: Color,
+    /** Epici, leggendari e mitici hanno un bagliore attorno. */
+    val brilla: Boolean,
+    val nuovo: Boolean,
+    val nota: String,
+)
+
+/** Una riga di probabilità, per esempio le rarità del pull: [percento] da 0 a 100. */
+class Probabilita(val nome: String, val percento: Double, val colore: Color)
+
 /**
  * Una finestra sopra il gioco: intestazione con titolo e X per chiudere, testo, una lista di schede a pagine
  * e dei bottoni in fondo. Quando un'azione cambia qualcosa, chi l'ha aperta ricostruisce la finestra.
+ * Al posto della lista può avere delle barre di [probabilita] o delle [carte] (il risultato dei pull).
  */
 class Finestra(
     val titolo: String,
@@ -202,8 +218,17 @@ class Finestra(
     val voci: List<Voce> = emptyList(),
     val bottoni: List<Voce.Azione> = emptyList(),
     val chiudibile: Boolean = true,
+    val probabilita: List<Probabilita> = emptyList(),
+    val carte: List<Carta> = emptyList(),
 ) {
     var pagina = 0
+    private val nata = System.currentTimeMillis()
+    private var saltaAnimazione = false
+
+    /** Secondi da quando la finestra si è aperta; se l'animazione è stata saltata, tanti. */
+    private fun tempo() = if (saltaAnimazione) 1000f else (System.currentTimeMillis() - nata) / 1000f
+    private fun inizioCarta(i: Int) = 0.35f + i * 0.22f
+    private fun carteGirate() = carte.isEmpty() || tempo() > inizioCarta(carte.size - 1) + 0.3f
     private val x0 = 20f
     private val y0 = 10f
     private val w = 600f
@@ -296,11 +321,103 @@ class Finestra(
                 }
             } else d.testo("${pagina + 1}/$pagine", x0 + w - 100f, y0 + 31f, Tema.TESTO, 0.8f, 50f, Align.center)
         }
+        if (probabilita.isNotEmpty()) disegnaProbabilita(d)
+        if (carte.isNotEmpty()) disegnaCarte(d)
         for (p in lista) p.bottone.disegna(d, p.scala)
     }
 
+    /** Le probabilità come barre colorate: la lunghezza va con la radice, così si vedono anche le più rare. */
+    private fun disegnaProbabilita(d: Disegno) {
+        val testoH = if (testo.isEmpty()) 0f else d.altezzaTesto(testo, 0.78f, w - 32f) + 14f
+        var y = y0 + h - 52f - testoH
+        val massimo = probabilita.maxOf { it.percento }
+        val bx = x0 + 150f
+        val bw = w - 260f
+        d.pannello(x0 + 12f, y - probabilita.size * 22f - 6f, w - 24f, probabilita.size * 22f + 10f, Tema.SCHEDA, ombra = false)
+        for (pr in probabilita) {
+            y -= 22f
+            d.testo(pr.nome, x0 + 26f, y + 16f, pr.colore, 0.72f)
+            d.barra(bx, y + 4f, bw, 12f, kotlin.math.sqrt(pr.percento / massimo).toFloat().coerceAtLeast(0.03f), pr.colore)
+            val num = if (pr.percento >= 1) "%.0f%%".format(pr.percento) else "%.2f%%".format(pr.percento).replace(".", ",")
+            d.testo(num, bx + bw + 12f, y + 16f, Tema.TESTO, 0.72f)
+        }
+    }
+
+    /** Il risultato del pull: le carte coperte che si girano una alla volta. */
+    private fun disegnaCarte(d: Disegno) {
+        val t = tempo()
+        val una = carte.size == 1
+        val cw = if (una) 150f else 104f
+        val ch = if (una) 196f else 112f
+        val colonne = if (una) 1 else minOf(5, carte.size)
+        val righe = (carte.size + colonne - 1) / colonne
+        val gap = 12f
+        val sopra = y0 + h - 52f
+        val sotto = y0 + 50f
+        val altoTot = righe * ch + (righe - 1) * gap
+        val y1 = sotto + (sopra - sotto + altoTot) / 2f
+        carte.forEachIndexed { i, c ->
+            val r = i / colonne
+            val k = i % colonne
+            val nellaRiga = minOf(colonne, carte.size - r * colonne)
+            val larga = nellaRiga * cw + (nellaRiga - 1) * gap
+            val x = x0 + (w - larga) / 2f + k * (cw + gap)
+            val y = y1 - (r + 1) * ch - r * gap
+            val p = ((t - inizioCarta(i)) / 0.28f).coerceIn(0f, 1f)
+            val scala = kotlin.math.abs(kotlin.math.cos(p * Math.PI)).toFloat().coerceAtLeast(0.04f)
+            val ww = cw * scala
+            val xx = x + (cw - ww) / 2f
+            if (p < 0.5f) dorso(d, xx, y, ww, ch) else fronte(d, c, xx, y, ww, ch, t, una)
+        }
+        if (!carteGirate()) d.testo("Tocca per girarle tutte", x0, y0 + 36f, Tema.GRIGIO, 0.62f, w, Align.center)
+    }
+
+    private fun dorso(d: Disegno, x: Float, y: Float, w: Float, h: Float) {
+        d.pannello(x, y, w, h, Color.valueOf("2b3d6e"))
+        if (w < 20f) return
+        d.pannello(x + 5f, y + 5f, w - 10f, h - 10f, Color.valueOf("1a2648"), ombra = false)
+        d.pannello(x + w / 2f - 16f, y + h / 2f - 16f, 32f, 32f, Color.valueOf("2b3d6e"), ombra = false)
+        d.testo("?", x, y + h / 2f + 10f, Tema.ORO, 1.5f, w, Align.center)
+    }
+
+    private fun fronte(d: Disegno, c: Carta, x: Float, y: Float, w: Float, h: Float, t: Float, una: Boolean) {
+        val cx = x + w / 2f
+        if (c.brilla) {
+            val pulsa = 1f + 0.06f * kotlin.math.sin(t * 4f)
+            d.cerchio(cx, y + h / 2f, h * 0.62f * pulsa, Color(c.colore.r, c.colore.g, c.colore.b, 0.30f))
+        }
+        d.pannello(x, y, w, h, c.colore)
+        if (w < cartaPiena(una)) return
+        d.pannello(x + 3f, y + 3f, w - 6f, h - 6f, Tema.SCHEDA, ombra = false)
+        val s = if (una) 96f else 52f
+        val fasciaH = s + 10f
+        d.pannello(x + 6f, y + h - fasciaH - 6f, w - 12f, fasciaH, Color(c.colore.r, c.colore.g, c.colore.b, 0.35f),
+            ombra = false, bordo = false)
+        if (c.icona != null) d.batch.draw(c.icona, cx - s / 2f, y + h - s - 11f, s, s)
+        val scalaNome = if (una) 0.8f else 0.62f
+        d.testo(c.nome, x + 4f, y + (if (una) 66f else 44f), Tema.TESTO, scalaNome, w - 8f, Align.center)
+        // la rarità in una pillola centrata
+        val rw = d.larghezzaTesto(c.rarita, 0.52f) + 12f
+        d.pannello(cx - rw / 2f, y + (if (una) 32f else 18f), rw, 13f, c.colore, ombra = false, piccolo = true)
+        d.testo(c.rarita, cx - rw / 2f, y + (if (una) 42.5f else 28.5f), Color.WHITE, 0.52f, rw, Align.center)
+        if (c.nuovo) {
+            d.pannello(x + 6f, y + h - 20f, 42f, 14f, Tema.ORO, ombra = false, piccolo = true)
+            d.testo("Nuovo!", x + 6f, y + h - 9f, Color.valueOf("3a2a08"), 0.52f, 42f, Align.center)
+        }
+        d.testo(c.nota, x + 4f, y + (if (una) 22f else 13f), Tema.GRIGIO, 0.48f, w - 8f, Align.center)
+        if (c.brilla) for (k in 0 until 4) {                       // scintille
+            val a = t * 2.2f + k * 1.57f
+            val r = 1.2f + 0.8f * kotlin.math.sin(t * 6f + k)
+            d.cerchio(cx + kotlin.math.cos(a) * (w / 2f + 2f), y + h / 2f + kotlin.math.sin(a) * (h / 2f + 2f), r, Color.WHITE)
+        }
+    }
+
+    private fun cartaPiena(una: Boolean) = if (una) 110f else 76f
+
     /** Gestisce un tocco: restituisce sempre true (la finestra copre tutto). */
     fun tocca(d: Disegno, px: Float, py: Float, chiudi: () -> Unit): Boolean {
+        // il primo tocco mentre le carte si girano le gira tutte subito
+        if (!carteGirate()) { saltaAnimazione = true; return true }
         val lista = pezzi(d, chiudi)
         lista.firstOrNull { it.bottone.attivo && it.bottone.contiene(px, py) }?.bottone?.azione?.invoke()
         return true

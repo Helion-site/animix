@@ -207,25 +207,42 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
         return Finestra(titolo, "$saluto Hai ${p.coin} coin, zaino ${p.pienoZaino()}/${p.capienza()}.", voci)
     }
 
+    /** Il colore di una rarità, anche per comuni e non comuni (che in Grafica non ce l'hanno). */
+    private fun coloreCarta(r: animix.regole.Rarita): com.badlogic.gdx.graphics.Color = Grafica.coloreRarita(r) ?: when (r) {
+        animix.regole.Rarita.NON_COMUNE -> com.badlogic.gdx.graphics.Color.valueOf("66bb6a")
+        else -> com.badlogic.gdx.graphics.Color.valueOf("9aa4b2")
+    }
+
     private fun pull(): Finestra = Finestra("Sandra, commessa",
-        "\"Vuoi tentare la fortuna?\" Un pull ${Fortuna.PREZZO_PULL} coin, 10 pull ${Fortuna.PREZZO_10_PULL}. " +
-            "Comune 76%, non comune 20%, raro 3%, epico 0,7%, leggendario 0,25%, mitico 0,05%. I doppioni diventano esperienza. Hai ${p.coin} coin.",
+        "\"Vuoi tentare la fortuna?\" I doppioni diventano esperienza. Hai ${p.coin} coin.",
         bottoni = listOf(
             A("1 pull (${Fortuna.PREZZO_PULL})", p.coin >= Fortuna.PREZZO_PULL) { faiPull(1, Fortuna.PREZZO_PULL) },
             A("10 pull (${Fortuna.PREZZO_10_PULL})", p.coin >= Fortuna.PREZZO_10_PULL) { faiPull(10, Fortuna.PREZZO_10_PULL) },
-        ))
+        ),
+        probabilita = Fortuna.PULL.map { (r, perc) -> Probabilita(r.nome, perc, coloreCarta(r)) })
 
     private fun faiPull(n: Int, prezzo: Int) {
         if (p.coin < prezzo) return
         p.coin -= prezzo
+        mondo.apri { risultatoPull(n) }
+    }
+
+    /** Fa [n] pull e restituisce la finestra con le carte. Da solo (senza pagare) lo usa solo --finestra=pull10. */
+    private fun risultatoPull(n: Int): Finestra {
         val usciti = List(n) { Fortuna.pull(gioco.caso) }
-        val voci = usciti.map { s ->
+        val carte = usciti.map { s ->
             val r = p.aggiungiAnimale(s)
             if (s.rarita >= animix.regole.Rarita.EPICO) p.nota("Dal pull è uscito ${s.nome} (${s.rarita.nome.lowercase()})!")
-            Voce("${s.nome} (${s.rarita.nome.lowercase()})", r, g.animale(s), Grafica.coloreRarita(s.rarita))
+            val nuovo = !r.startsWith("Hai già")
+            val nota = when {
+                !nuovo -> "Doppione: +${animix.regole.Regole.XP_DOPPIONE.getValue(s.rarita)} XP"
+                r.contains("squadra!") -> "Entra in squadra"
+                else -> "Va a casa"
+            }
+            Carta(s.nome, s.rarita.nome, g.animale(s), coloreCarta(s.rarita), s.rarita >= animix.regole.Rarita.EPICO, nuovo, nota)
         }
         gioco.salva()
-        mondo.apri { Finestra("Risultato del pull", "", voci, listOf(A("Ancora") { mondo.apri { pull() } })) }
+        return Finestra("Risultato del pull", "", bottoni = listOf(A("Ancora") { mondo.apri { pull() } }), carte = carte)
     }
 
     private fun catine(): Finestra {
@@ -578,6 +595,7 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
         "casa" -> casa()
         "negozio" -> negozio("Bepi, negozio di animali", "\"Ciao!\"", Oggetti.negozioAnimali, true)
         "pull" -> pull()
+        "pull10" -> risultatoPull(10)
         "catine" -> catine()
         "fermata" -> fermata(fermate(mondo.zona.citta).first().second)
         "treno" -> treno()
