@@ -167,3 +167,14 @@ ALLENATORE|giada|38|28|Cornacchia grigia,Gazza,Ape;16-18|Giada, studentessa di i
 ALLENATORE|prof_bullone|56|21|Picchio verde,Merlo,Calabrone;17-19|Prof. Bullone, disegno tecnico|Picchio verde, Merlo, Calabrone. Lv 17-19
 PERSONA|info_malignani-piano-2_3|47|12||Bacheca della scuola|Dice chi tiene la palestra Malignani e da quanto tempo.
 PORTA|scale_malignani-piano-2_3|38|6|malignani-piano-1;38;6|Scale nord: giù, piano 1|Le scale.
+stanze
+stairs|33|3|43|9|Scale nord
+aula|33|11|43|19|Aula 2A
+informatica|33|21|43|31|Lab. di informatica
+aula|33|33|43|41|Aula 2B
+aula|33|43|43|51|Aula 2C
+aula|51|3|61|11|Aula 2D
+disegno|51|13|61|23|Aula di disegno
+aula|51|25|61|33|Aula 2E
+bagni|51|35|61|41|Bagni
+aula|51|43|61|51|Aula 2F

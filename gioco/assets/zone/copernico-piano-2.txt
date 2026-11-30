@@ -164,3 +164,15 @@ PORTA|scale_copernico-piano-2_1|9|10|copernico-piano-1;11;10|Scale A: giù, pian
 PORTA|scale_copernico-piano-2_2|13|10|copernico-piano-3;11;10|Scale A: su, piano 3|Le scale.
 PORTA|scale_copernico-piano-2_4|47|10|copernico-piano-1;49;10|Scale B: giù, piano 1|Le scale.
 PORTA|scale_copernico-piano-2_5|51|10|copernico-piano-3;49;10|Scale B: su, piano 3|Le scale.
+stanze
+stairs|7|7|15|13|Scale A
+aula|7|15|15|23|Aula 2A
+aula|7|25|15|33|Aula 2B
+aula|7|35|15|43|Aula 2C
+bagni|7|45|15|49|Bagni
+biblioteca|23|7|37|13|Biblioteca
+stairs|45|7|53|13|Scale B
+lift|45|15|53|19|Ascensore
+informatica|45|21|53|29|Informatica
+aula|45|31|53|39|Aula 2D
+aula|45|41|53|49|Aula 2E

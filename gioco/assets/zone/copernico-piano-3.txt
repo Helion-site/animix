@@ -161,3 +161,13 @@ ALLENATORE|kevin|41|23|Rospo comune,Lumaca,Ragno crociato;20-22|Kevin, assistent
 PALESTRA|copernico|49|43||Stella, prof di scienze|Custode della palestra Copernico. Ragno crociato, Rospo comune, Geco. Lv 20-25
 PORTA|scale_copernico-piano-3_6|11|10|copernico-piano-2;13;10|Scale A: giù, piano 2|Le scale.
 PORTA|scale_copernico-piano-3_7|49|10|copernico-piano-2;51;10|Scale B: giù, piano 2|Le scale.
+stanze
+stairs|7|7|15|13|Scale A
+aula|7|15|15|23|Aula 3A
+aula|7|25|15|33|Aula 3B
+aula|7|35|15|43|Aula 3C
+ripostiglio|7|45|15|49|Ripostiglio
+stairs|45|7|53|13|Scale B
+lift|45|15|53|19|Ascensore
+aula|45|21|53|29|Aula 3D
+lab|39|31|53|49|Laboratorio di scienze

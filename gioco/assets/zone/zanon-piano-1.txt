@@ -131,3 +131,16 @@ CHEST|chest_zanon-piano-1_5|83|35|PICCOLA|Chest piccola|Dietro l'ultima colonna 
 PORTA|scale_zanon-piano-1_0|40|13|zanon-piano-2;40;13|Scalone: su, piano 2|Le scale.
 PORTA|scale_zanon-piano-1_2|80|13|zanon-piano-2;78;13|Scale est: su, piano 2|Le scale.
 PORTA|uscita_zanon-piano-1|48|41|udine-centro;91;117|Uscita|Si torna fuori.
+stanze
+bar|13|9|23|17|Bar
+aula|25|9|33|17|Aula 1A
+stairs|35|9|45|17|Scalone
+lift|47|9|51|17|Ascensore
+aula|53|9|63|17|Aula 1B
+aula|65|9|75|17|Aula 1C
+stairs|77|9|83|17|Scale est
+office|13|23|23|31|Segreteria
+portineria|25|23|31|31|Portineria
+aula|49|23|59|31|Aula 1D
+bagni|61|23|67|31|Bagni
+informatica|69|23|83|31|Lab. di lingue

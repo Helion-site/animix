@@ -447,7 +447,7 @@ def main():
                      f"pngOy={interni.sc.OY - interni.sc.T // (2 * interni.S)}", "erba=Parchi", "colle=Castello",
                      "urbano=Centro", "interno=1", f"uscita={zi.get('uscita', '')}"]
             scrivi(zi["id"], testa, zi["tiles"], np.zeros(zi["tiles"].shape, bool), zi["aperta"],
-                   [tuple(c) for c in zi["cose"]])
+                   [tuple(c) for c in zi["cose"]], zi["stanze"])
             dal_vault = os.path.join(VAULT_PNG, zi["png"])
             shutil.copyfile(dal_vault if os.path.exists(dal_vault) else os.path.join(cartella, zi["png"]),
                             os.path.join(GIOCO, "mappe", zi["png"]))
@@ -458,8 +458,9 @@ def main():
     shutil.rmtree(cartella, ignore_errors=True)
 
 
-def scrivi(zid, testa, tiles, notte, aperta, cose_zona):
-    """Scrive gioco/assets/zone/<zid>.txt: l'intestazione, la griglia, le caselle aperte e le cose."""
+def scrivi(zid, testa, tiles, notte, aperta, cose_zona, stanze=()):
+    """Scrive gioco/assets/zone/<zid>.txt: l'intestazione, la griglia, le caselle aperte, le cose e (negli interni)
+    le stanze, una per riga: tipo|x0|z0|x1|z1|nome, con il pavimento della stanza in caselle (bordi compresi)."""
     lettere = "abcdefghijklmnopqrstuvwxyz"
     righe = list(testa) + ["griglia"]
     th, tw = tiles.shape
@@ -493,6 +494,10 @@ def scrivi(zid, testa, tiles, notte, aperta, cose_zona):
     righe.append("cose")
     for (genere, cid, x, y, extra, nomec, desc) in cose_zona:
         righe.append("|".join([genere, cid, str(x), str(y), extra, nomec.replace("|", "/"), desc.replace("|", "/").replace("\n", " ")]))
+    if stanze:
+        righe.append("stanze")
+        for tipo, x0, z0, x1, z1, nome in stanze:
+            righe.append("|".join([tipo, str(int(x0)), str(int(z0)), str(int(x1)), str(int(z1)), nome.replace("|", "/")]))
     with open(os.path.join(GIOCO, "zone", f"{zid}.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(righe) + "\n")
 

@@ -127,3 +127,16 @@ ALLENATORE|federica|66|20|Pipistrello nano,Geco,Civetta;19-21|Federica, maturand
 CHEST|chest_zanon-piano-3_2|43|12|MEDIA|Chest media|Nell'archivio, tra i vecchi registri.
 PALESTRA|zanon|15|12||Gigi, il bidello|Custode della palestra Zanon, sul palco dell'aula magna. Topolino, Piccione, Gatto randagio. Lv 20-25
 PORTA|scale_zanon-piano-3_5|80|13|zanon-piano-2;82;13|Scale est: giù, piano 2|Le scale.
+stanze
+aulamagna|13|9|29|31|Aula magna
+aula|31|9|39|17|Aula 3A
+archivio|41|9|45|17|Archivio
+lift|47|9|51|17|Ascensore
+aula|53|9|63|17|Aula 3B
+aula|65|9|75|17|Aula 3C
+stairs|77|9|83|17|Scale est
+aula|31|23|41|31|Aula 3D
+aula|43|23|53|31|Aula 3E
+aula|55|23|65|31|Aula 3F
+bagni|67|23|73|31|Bagni
+ripostiglio|75|23|83|31|Ripostiglio

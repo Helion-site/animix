@@ -305,8 +305,11 @@ def edificio(slug, info, zid_di, nome_zona, png_di):
             x, y = libera(tiles, aperta, *casella((cx, cy)), occ)
             occ.add((x, y))
             cose.append([g, cid, x, y, extra, nome, desc])
+        # le stanze: tipo (aula, bagni, cucina, negozio...), nome e pavimento in caselle (bordi compresi, muri esclusi)
+        stanze = [(room[5], room[1] * S + 1, room[2] * S + 1, (room[1] + room[3]) * S - 1, (room[2] + room[4]) * S - 1, room[0])
+                  for room in s["floors"][n]]
         zone.append(dict(id=zid, nome=nome_zona(n), tiles=tiles, aperta=aperta, cose=cose, occ=occ, piano=n,
-                         png=png_di(n), terra=n == terra, edificio=slug))
+                         png=png_di(n), terra=n == terra, edificio=slug, stanze=stanze))
     # le scale: una stanza "stairs" con lo stesso nome su due piani di fila
     per_piano = {z["piano"]: z for z in zone}
     scale = {}
