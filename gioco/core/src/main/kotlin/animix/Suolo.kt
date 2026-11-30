@@ -31,10 +31,18 @@ class Pezzo(val modello: Model, val istanza: ModelInstance, private val texture:
 
 object Suolo {
     const val LATO = 32
-    private const val PX = 8
+    private const val PX = Trame.T
     private val NOTTE = Color(40 / 255f, 60 / 255f, 140 / 255f, 1f)
-    private val CIUFFO = Color.valueOf("2f6e27")
-    private val STACCIONATA = Color.valueOf("6d4c2f")
+    private val NOTTE_RGB = Trame.rgb(40, 60, 140)
+    private val STACCIONATA = Trame.rgb("6d4c2f")
+    private val PALO = Trame.rgb("4a321e")
+    private val CORDOLO = Trame.rgb("d6d2c8")
+    private val STRADE = setOf(Classe.STRADA, Classe.VIALE)
+    private val PEDONALI = setOf(Classe.SENTIERO, Classe.PIAZZA, Classe.TERRENO, Classe.CORTILE, Classe.VERDE, Classe.ERBA_ALTA,
+        Classe.ABITATO, Classe.SCALE, Classe.ALBERI, Classe.BOSCO, Classe.COLLE, Classe.COLTIVATO, Classe.CAMPO)
+    private val VERDI = setOf(Classe.VERDE, Classe.ERBA_ALTA, Classe.BOSCO, Classe.COLLE, Classe.ALBERI)
+    /** I quattro lati: nord, sud, ovest, est (dx, dz). */
+    private val LATI = listOf(0 to -1, 0 to 1, -1 to 0, 1 to 0)
 
     /** Una casella dove si potrebbe camminare ma che è chiusa: lì si mette la staccionata. */
     private fun chiusoCamminabile(zona: Zona, x: Int, z: Int) =
@@ -49,62 +57,99 @@ object Suolo {
 
     private fun frazione(x: Int, z: Int, k: Int) = ((caso(x, z, k) ushr 8) and 0xffff) / 65535f
 
-    /** L'immagine del suolo di un pezzo: ogni casella col colore della sua classe, come nel PNG. */
-    private fun immagine(zona: Zona, x0: Int, z0: Int): Pixmap {
-        val p = Pixmap(LATO * PX, LATO * PX, Pixmap.Format.RGB888)
-        val c = Color()
+    /** Il pixel k-esimo (lungo il lato) della riga [prof] contata dal lato dato, dentro una tessera. */
+    private inline fun sulLato(lato: Int, k: Int, prof: Int, fai: (Int, Int) -> Unit) = when (lato) {
+        0 -> fai(k, prof)
+        1 -> fai(k, PX - 1 - prof)
+        2 -> fai(prof, k)
+        else -> fai(PX - 1 - prof, k)
+    }
+
+    /** I dettagli che dipendono dalle caselle vicine: cordoli, bordi del prato, rive, binari, ombre dei muri. */
+    private fun dettagli(zona: Zona, classe: Classe, gx: Int, gz: Int, t: Trame.Tessera) {
+        if (classe == Classe.BINARI) {
+            val b = { dx: Int, dz: Int -> zona.classe(gx + dx, gz + dz) == Classe.BINARI }
+            val oriz = b(-1, 0) || b(1, 0) || !(b(0, -1) || b(0, 1))
+            // in un fascio di binari (binari anche sopra e sotto) una rotaia ogni due righe, come i binari veri
+            val fascio = oriz && b(0, -1) && b(0, 1)
+            if (!fascio || Math.floorMod(gz, 2) == 0) Trame.rotaie(t, oriz)
+        }
+        for ((i, d) in LATI.withIndex()) {
+            val n = zona.classe(gx + d.first, gz + d.second) ?: continue
+            when {
+                classe in STRADE && n in PEDONALI -> for (k in 0 until PX) {
+                    sulLato(i, k, 0) { x, y -> t[x, y] = CORDOLO }
+                    sulLato(i, k, 1) { x, y -> t[x, y] = Trame.per(t[x, y], 0.78f) }
+                }
+                classe in VERDI && n !in VERDI && n != Classe.ACQUA -> for (k in 0 until PX)
+                    sulLato(i, k, 0) { x, y -> t[x, y] = Trame.per(t[x, y], 0.78f) }
+                classe == Classe.ACQUA && n != Classe.ACQUA -> for (k in 0 until PX) {
+                    sulLato(i, k, 0) { x, y -> t[x, y] = Trame.rgb("2f6f9e") }
+                    if (k % 3 != 0) sulLato(i, k, 1) { x, y -> t[x, y] = Trame.rgb("9fd2f2") }
+                }
+                classe == Classe.CAMPO && n != Classe.CAMPO -> for (k in 0 until PX)
+                    sulLato(i, k, 1) { x, y -> t[x, y] = Trame.rgb("f2f0e6") }
+            }
+            // ombra morbida per terra ai piedi dei muri
+            if (classe.calpestabile && n.edificio) {
+                val f = floatArrayOf(0.64f, 0.76f, 0.87f, 0.95f)
+                for (prof in f.indices) for (k in 0 until PX) sulLato(i, k, prof) { x, y -> t[x, y] = Trame.per(t[x, y], f[prof]) }
+            }
+        }
+    }
+
+    /** La staccionata dove la parte aperta confina con quella chiusa: due assi e un palo ogni 4 pixel. */
+    private fun staccionata(zona: Zona, gx: Int, gz: Int, t: Trame.Tessera) {
+        for ((i, d) in LATI.withIndex()) {
+            if (!chiusoCamminabile(zona, gx + d.first, gz + d.second)) continue
+            for (k in 0 until PX) {
+                sulLato(i, k, 0) { x, y -> t[x, y] = STACCIONATA }
+                sulLato(i, k, 2) { x, y -> t[x, y] = STACCIONATA }
+                if (k % 4 == 1) for (prof in 0..3) sulLato(i, k, prof) { x, y -> t[x, y] = PALO }
+            }
+        }
+    }
+
+    /**
+     * L'immagine del suolo di un pezzo: ogni casella con la sua tessera (vedi Trame) e i dettagli dei vicini.
+     * I pixel si scrivono in un array e si copiano nel Pixmap in un colpo solo: pixel per pixel su Android è lento.
+     */
+    fun immagine(zona: Zona, x0: Int, z0: Int): Pixmap {
+        val lato = LATO * PX
+        val buf = ByteArray(lato * lato * 3)
+        val t = Trame.Tessera()
         for (tz in 0 until LATO) for (tx in 0 until LATO) {
             val gx = x0 + tx
             val gz = z0 + tz
             val classe = zona.classe(gx, gz)
-            val px = tx * PX
-            val py = tz * PX
-            if (classe == null) { p.setColor(0.18f, 0.2f, 0.17f, 1f); p.fillRectangle(px, py, PX, PX); continue }
-            val r = (frazione(gx, gz, 1) - 0.5f) * 8f / 255f
-            c.set(classe.colore).add(r, r, r, 0f)
-            if (classe == Classe.COLLE && frazione(gx, gz, 2) < 0.16f) c.set(Color.valueOf("3f7a35"))
-            if (zona.notturna(gx, gz)) c.lerp(NOTTE, 0.235f)
-            c.a = 1f
-            if (!zona.aperta(gx, gz)) {
-                // fuori dalla parte esplorabile: scuro, senza dettagli
-                val grigio = (c.r + c.g + c.b) / 3f
-                c.set(grigio, grigio, grigio, 1f).lerp(classe.colore, 0.35f).mul(0.42f, 0.42f, 0.42f, 1f)
-                c.a = 1f
-                p.setColor(c)
-                p.fillRectangle(px, py, PX, PX)
-                continue
+            if (classe == null) {
+                t.px.fill(Trame.rgb("2e332b"))
+            } else {
+                Trame.tessera(classe, gx, gz).px.copyInto(t.px)
+                if (zona.aperta(gx, gz)) {
+                    dettagli(zona, classe, gx, gz, t)
+                    staccionata(zona, gx, gz, t)
+                } else {
+                    // fuori dalla parte esplorabile: scuro e quasi grigio, si vede che lì non si va
+                    for (k in t.px.indices) {
+                        val c = t.px[k]
+                        val grigio = (Trame.r(c) + Trame.g(c) + Trame.b(c)) / 3
+                        t.px[k] = Trame.per(Trame.misto(Trame.rgb(grigio, grigio, grigio), c, 0.35f), 0.42f)
+                    }
+                }
+                if (zona.notturna(gx, gz)) for (k in t.px.indices) t.px[k] = Trame.misto(t.px[k], NOTTE_RGB, 0.235f)
             }
-            p.setColor(c)
-            p.fillRectangle(px, py, PX, PX)
-            // staccionata dove la parte aperta confina con quella chiusa
-            p.setColor(STACCIONATA)
-            if (chiusoCamminabile(zona, gx, gz - 1)) { p.drawLine(px, py, px + PX - 1, py); if (gx % 2 == 0) p.drawLine(px + 1, py, px + 1, py + 2) }
-            if (chiusoCamminabile(zona, gx, gz + 1)) { p.drawLine(px, py + PX - 1, px + PX - 1, py + PX - 1); if (gx % 2 == 0) p.drawLine(px + 1, py + PX - 3, px + 1, py + PX - 1) }
-            if (chiusoCamminabile(zona, gx - 1, gz)) p.drawLine(px, py, px, py + PX - 1)
-            if (chiusoCamminabile(zona, gx + 1, gz)) p.drawLine(px + PX - 1, py, px + PX - 1, py + PX - 1)
-            val scuro = Color(c).mul(0.86f, 0.86f, 0.86f, 1f)
-            val chiaro = Color(c).lerp(Color.WHITE, 0.18f)
-            when (classe) {
-                Classe.ERBA_ALTA -> {
-                    p.setColor(CIUFFO)
-                    p.drawLine(px + 2, py + 3, px + 2, py + 7)
-                    p.drawLine(px + 5, py + 2, px + 5, py + 6)
+            for (y in 0 until PX) {
+                var o = ((tz * PX + y) * lato + tx * PX) * 3
+                for (x in 0 until PX) {
+                    val c = t.px[y * PX + x]
+                    buf[o] = (c shr 16).toByte(); buf[o + 1] = (c shr 8).toByte(); buf[o + 2] = c.toByte()
+                    o += 3
                 }
-                Classe.BOSCO, Classe.ALBERI -> {
-                    p.setColor(scuro); p.fillCircle(px + 4, py + 4, 2)
-                }
-                Classe.ACQUA -> if (frazione(gx, gz, 3) < 0.4f) { p.setColor(chiaro); p.drawLine(px + 1, py + 3, px + 4, py + 3) }
-                Classe.BINARI -> {
-                    p.setColor(Color.valueOf("4a3a2c")); p.drawLine(px, py + 2, px + 7, py + 2); p.drawLine(px, py + 6, px + 7, py + 6)
-                    p.setColor(Color.valueOf("b0b0b0")); p.drawLine(px + 2, py, px + 2, py + 7); p.drawLine(px + 5, py, px + 5, py + 7)
-                }
-                Classe.PIAZZA, Classe.PARCHEGGIO -> { p.setColor(scuro); p.drawLine(px, py + 7, px + 7, py + 7); p.drawLine(px + 7, py, px + 7, py + 7) }
-                Classe.COLTIVATO -> { p.setColor(scuro); p.drawLine(px, py + 2, px + 7, py + 2); p.drawLine(px, py + 5, px + 7, py + 5) }
-                Classe.CAMPO -> if ((gx + gz) % 2 == 0) { p.setColor(chiaro); p.fillRectangle(px, py, PX, PX / 2) }
-                Classe.VERDE -> if (frazione(gx, gz, 4) < 0.25f) { p.setColor(chiaro); p.drawPixel(px + 3, py + 4) }
-                else -> {}
             }
         }
+        val p = Pixmap(lato, lato, Pixmap.Format.RGB888)
+        p.pixels.apply { position(0); put(buf); position(0) }
         return p
     }
 
@@ -145,15 +190,25 @@ object Suolo {
             val scuro = if (illuminato) null else ColorAttribute.createDiffuse(0.42f, 0.42f, 0.42f, 1f)
             val tetto = mb.part("tetto_${classe}_$illuminato", GL20.GL_TRIANGLES, attr, materiale(g.tetto(classe), scuro))
             val muri = mb.part("muri_${classe}_$illuminato", GL20.GL_TRIANGLES, attr, materiale(g.facciata(classe), scuro))
+            // atlanti a bande: una banda per variante; mezzo pixel di margine per non prendere la banda vicina
+            val bande = Trame.bande(classe)
+            val hTetto = Trame.altezzaAtlanteTetti(classe).toFloat()
+            val hMuro = Trame.altezzaAtlanteFacciate(classe).toFloat()
+            val caselleMuro = (Trame.larghezzaFacciata(classe) / Trame.T).toFloat()
+            fun banda(x: Int, z: Int) = if (bande > 1) zona.variante(x, z) else 0
+            fun vTetto(k: Int) = (k * Trame.T + 0.5f) / hTetto to ((k + 1) * Trame.T - 0.5f) / hTetto
+            fun vMuro(k: Int) = (k * Trame.altezzaFacciata(classe) + 0.5f) / hMuro to ((k + 1) * Trame.altezzaFacciata(classe) - 0.5f) / hMuro
             fun mio(x: Int, z: Int) = zona.classe(x, z) == classe && acceso(x, z) == illuminato
             for (z in z0 until z0 + h) {
                 var x = x0
                 while (x < x0 + w) {
                     if (!mio(x, z)) { x++; continue }
+                    val k = banda(x, z)
                     var fine = x
-                    while (fine + 1 < x0 + w && mio(fine + 1, z)) fine++
+                    while (fine + 1 < x0 + w && mio(fine + 1, z) && banda(fine + 1, z) == k) fine++
                     val l = (fine - x + 1).toFloat()
-                    tetto.setUVRange(0f, 0f, l, 1f)
+                    val (v1, v2) = vTetto(k)
+                    tetto.setUVRange(0f, v1, l, v2)
                     tetto.rect(x.toFloat(), a, z + 1f, fine + 1f, a, z + 1f, fine + 1f, a, z.toFloat(), x.toFloat(), a, z.toFloat(), 0f, 1f, 0f)
                     x = fine + 1
                 }
@@ -161,10 +216,14 @@ object Suolo {
                 x = x0
                 while (x < x0 + w) {
                     if (!mio(x, z) || alto(x, z + 1) >= a) { x++; continue }
+                    val k = banda(x, z)
                     var fine = x
-                    while (fine + 1 < x0 + w && mio(fine + 1, z) && alto(fine + 1, z + 1) < a) fine++
+                    while (fine + 1 < x0 + w && mio(fine + 1, z) && alto(fine + 1, z + 1) < a && banda(fine + 1, z) == k) fine++
                     val l = (fine - x + 1).toFloat()
-                    muri.setUVRange(0f, 0f, l, a)
+                    val (v1, v2) = vMuro(k)
+                    // la u parte dalla x vera: le porte e le vetrine restano al loro posto da un pezzo all'altro
+                    val u0 = Math.floorMod(x, caselleMuro.toInt()) / caselleMuro
+                    muri.setUVRange(u0, v1, u0 + l / caselleMuro, v2)
                     muri.rect(x.toFloat(), 0f, z + 1f, fine + 1f, 0f, z + 1f, fine + 1f, a, z + 1f, x.toFloat(), a, z + 1f, 0f, 0f, 1f)
                     x = fine + 1
                 }
@@ -174,11 +233,13 @@ object Suolo {
                 var z = z0
                 while (z < z0 + h) {
                     if (!mio(x, z) || alto(x + lato, z) >= a) { z++; continue }
+                    val k = banda(x, z)
                     var fine = z
-                    while (fine + 1 < z0 + h && mio(x, fine + 1) && alto(x + lato, fine + 1) < a) fine++
+                    while (fine + 1 < z0 + h && mio(x, fine + 1) && alto(x + lato, fine + 1) < a && banda(x, fine + 1) == k) fine++
                     val l = (fine - z + 1).toFloat()
                     val px = if (lato > 0) x + 1f else x.toFloat()
-                    muri.setUVRange(0f, 0f, l, a)
+                    val (v1, v2) = vMuro(k)
+                    muri.setUVRange(0f, v1, l / caselleMuro, v2)
                     muri.rect(px, 0f, fine + 1f, px, 0f, z.toFloat(), px, a, z.toFloat(), px, a, fine + 1f, lato.toFloat(), 0f, 0f)
                     z = fine + 1
                 }
@@ -199,7 +260,8 @@ object Suolo {
             val oz = z + 0.25f + frazione(x, z, 9) * 0.5f
             when {
                 (classe == Classe.ALBERI && f < 0.45f) || (classe == Classe.BOSCO && f < 0.3f) || (classe == Classe.COLLE && f < 0.12f) ->
-                    figure += Decal.newDecal(1.5f, 2.25f, TextureRegion(g.albero), true).apply { setPosition(ox, 1.0f, oz) }
+                    figure += Decal.newDecal(1.5f, 2.25f, TextureRegion(g.alberi[(frazione(x, z, 12) * g.alberi.size).toInt()
+                        .coerceAtMost(g.alberi.size - 1)]), true).apply { setPosition(ox, 1.0f, oz) }
                 classe == Classe.ERBA_ALTA && f < 0.5f ->
                     figure += Decal.newDecal(0.5f, 0.5f, TextureRegion(g.ciuffo), true).apply { setPosition(ox, 0.22f, oz) }
                 classe.calpestabile && f < 0.35f && (zona.classe(x + 1, z) == Classe.ACQUA || zona.classe(x - 1, z) == Classe.ACQUA ||

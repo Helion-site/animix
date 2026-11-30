@@ -178,7 +178,7 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
         val cibi = Oggetti.tutti.filter { (it.tipo != null || it.id == "snack") && p.quanti(it.id) > 0 }
         val voci = cibi.map { o ->
             val giusto = o.id == "snack" || o.tipo == d.esemplare.tipo
-            Voce("${o.nome} (${p.quanti(o.id)})", if (giusto) "+100% energia" else "+50% energia", colore = Grafica.coloreCategoria(o.categoria),
+            Voce("${o.nome} (${p.quanti(o.id)})", if (giusto) "+100% energia" else "+50% energia", icona = g.oggetto(o.id), colore = Grafica.coloreCategoria(o.categoria),
                 azioni = listOf(A("Dai") { val r = p.nutri(d, o.id, ora()); mondo.apri { palestra(s.def.id) }; fatto(r) }))
         }
         val testo = "${d.esemplare.nome} è di tipo ${d.esemplare.tipo.nome}: vuole ${Oggetti.CIBO_DEL_TIPO[d.esemplare.tipo]}." +
@@ -199,7 +199,7 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
             val gia = !o.consumabile && o.id in p.posseduti
             Voce(o.nome + if (gia) " (già tuo)" else "",
                 "${p.prezzo(o)} coin. ${o.descrizione}" + if (o.consumabile) ". Ne hai ${p.quanti(o.id)}" else "",
-                colore = Grafica.coloreCategoria(o.categoria),
+                icona = g.oggetto(o.id), colore = Grafica.coloreCategoria(o.categoria),
                 azioni = listOf(A("Compra", !gia && p.coin >= p.prezzo(o)) {
                     val r = p.compra(o)
                     if (animali && r.startsWith("Hai comprato")) p.evento("compra")
@@ -233,7 +233,7 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
     private fun catine(): Finestra {
         val voci = uovaVoci() + Oggetti.negozioCatine.map { o ->
             val gia = o.id in p.posseduti
-            Voce(o.nome + if (gia) " (già tua)" else "", "${o.prezzo} coin. ${o.descrizione}", colore = Grafica.coloreCategoria(o.categoria),
+            Voce(o.nome + if (gia) " (già tua)" else "", "${o.prezzo} coin. ${o.descrizione}", icona = g.oggetto(o.id), colore = Grafica.coloreCategoria(o.categoria),
                 azioni = listOf(A("Compra", !gia && p.coin >= o.prezzo) { fatto(p.compra(o)) }))
         }
         return Finestra("Catine, allevatrice",
@@ -258,7 +258,7 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
 
     private fun ines(): Finestra {
         val voci = Oggetti.negozioInes.map { o ->
-            Voce(o.nome, "${o.prezzo} coin. ${o.descrizione}. Ne hai ${p.quanti(o.id)}", colore = Grafica.coloreCategoria(o.categoria),
+            Voce(o.nome, "${o.prezzo} coin. ${o.descrizione}. Ne hai ${p.quanti(o.id)}", icona = g.oggetto(o.id), colore = Grafica.coloreCategoria(o.categoria),
                 azioni = listOf(A("Compra", p.coin >= o.prezzo) { fatto(p.compra(o)) }))
         }
         return Finestra("Ines, bibliotecaria", "\"Silenzio, per favore. Questo libro cambia il tipo di una tua abilità.\" Hai ${p.coin} coin.", voci,
@@ -467,7 +467,7 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
     private fun usaSu(e: Esemplare): Finestra {
         val voci = listOf("brodo", "kit", "pettorina").map { Oggetti.da(it) }.map { o ->
             val ok = p.quanti(o.id) > 0 && when (o.id) { "pettorina" -> !e.pettorina; else -> e.pv in 1 until e.pvMax }
-            Voce("${o.nome} (${p.quanti(o.id)})", o.descrizione, colore = Grafica.coloreCategoria(o.categoria), azioni = listOf(A("Usa", ok) {
+            Voce("${o.nome} (${p.quanti(o.id)})", o.descrizione, icona = g.oggetto(o.id), colore = Grafica.coloreCategoria(o.categoria), azioni = listOf(A("Usa", ok) {
                 p.togliOggetto(o.id)
                 when (o.id) {
                     "brodo" -> e.pv = minOf(e.pvMax, e.pv + (e.pvMax * 0.25).roundToInt())
@@ -503,7 +503,7 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
                 o.tipo != null || o.id == "snack" -> " Si dà ai difensori, nella palestra."
                 else -> ""
             }
-            Voce("${o.nome} x${p.quanti(o.id)}", o.descrizione + "." + nota, colore = Grafica.coloreCategoria(o.categoria), azioni = azioni)
+            Voce("${o.nome} x${p.quanti(o.id)}", o.descrizione + "." + nota, icona = g.oggetto(o.id), colore = Grafica.coloreCategoria(o.categoria), azioni = azioni)
         }
         val potenziamenti = p.posseduti.joinToString(", ") { Oggetti.da(it).nome }
         return Finestra("Zaino", "${p.pienoZaino()}/${p.capienza()} oggetti." + if (potenziamenti.isNotEmpty()) " Hai anche: $potenziamenti." else "",

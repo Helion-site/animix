@@ -75,6 +75,44 @@ class Zona(
 
     /** Quante caselle si possono esplorare: serve a decidere quanti passanti mettere. */
     val quanteAperte: Int by lazy { aperte.count { it } }
+
+    /**
+     * Per ogni casella di edificio, una variante da 0 a [VARIANTI]-1 per tetto e facciata (vedi Trame).
+     * Un edificio piccolo ha una variante sola; i blocchi grandi (case attaccate) cambiano ogni 6 caselle,
+     * come le case vere una accanto all'altra.
+     */
+    private val varianti: ByteArray by lazy {
+        val v = ByteArray(largo * alto)
+        val visto = BooleanArray(largo * alto)
+        val coda = IntArray(largo * alto)
+        for (i in 0 until largo * alto) {
+            if (visto[i] || !Classe.entries[classi[i].toInt()].edificio) continue
+            var testa = 0
+            var fine = 0
+            coda[fine++] = i
+            visto[i] = true
+            while (testa < fine) {
+                val k = coda[testa++]
+                val x = k % largo
+                val z = k / largo
+                for ((dx, dz) in VICINI4) {
+                    val nx = x + dx
+                    val nz = z + dz
+                    if (nx !in 0 until largo || nz !in 0 until alto) continue
+                    val n = nz * largo + nx
+                    if (!visto[n] && classi[n] == classi[i]) { visto[n] = true; coda[fine++] = n }
+                }
+            }
+            for (j in 0 until fine) {
+                val k = coda[j]
+                val seme = if (fine <= 90) i else i * 31 + (k % largo) / 6 * 7919 + (k / largo) / 6 * 104729
+                v[k] = Math.floorMod((seme * -0x61c88647) ushr 7, VARIANTI).toByte()
+            }
+        }
+        v
+    }
+
+    fun variante(x: Int, z: Int): Int = if (x in 0 until largo && z in 0 until alto) varianti[z * largo + x].toInt() else 0
     fun calpestabile(x: Int, z: Int) = classe(x, z)?.calpestabile == true && aperte[z * largo + x]
 
     fun cosaIn(x: Int, z: Int): Cosa? = cose.firstOrNull { it.x == x && it.z == z }
@@ -176,6 +214,9 @@ class Zona(
 
     companion object {
         val VICINI8 = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1, 1 to 1, 1 to -1, -1 to 1, -1 to -1)
+        private val VICINI4 = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
+        /** Quante varianti di tetto e facciata ha un edificio. */
+        const val VARIANTI = 6
 
         val tutte: Map<String, Zona> by lazy {
             Gdx.files.internal("zone/elenco.txt").readString("UTF-8").lines().map { it.trim() }.filter { it.isNotEmpty() }

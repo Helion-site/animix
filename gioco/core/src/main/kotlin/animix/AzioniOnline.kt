@@ -113,7 +113,7 @@ class AzioniOnline(private val gioco: AnimixGioco, private val mondo: SchermataM
         val cibi = Oggetti.tutti.filter { (it.tipo != null || it.id == "snack") && p.quanti(it.id) > 0 }
         val voci = cibi.map { c ->
             val giusto = c.id == "snack" || c.tipo == d.animale.tipo
-            Voce("${c.nome} (${p.quanti(c.id)})", if (giusto) "+100% energia" else "+50% energia", colore = Grafica.coloreCategoria(c.categoria),
+            Voce("${c.nome} (${p.quanti(c.id)})", if (giusto) "+100% energia" else "+50% energia", icona = g.oggetto(c.id), colore = Grafica.coloreCategoria(c.categoria),
                 azioni = listOf(A("Dai") {
                     p.togliOggetto(c.id)
                     o.chiama("nutri", mapOf("p_difensore" to d.id, "p_cibo" to c.id), errore = { e -> p.aggiungiOggetto(c.id); msg(e.messaggio) }) { en ->
