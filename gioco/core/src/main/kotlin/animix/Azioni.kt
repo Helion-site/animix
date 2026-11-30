@@ -28,6 +28,7 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
     private fun msg(s: String) = mondo.mostraMessaggio(s)
     private fun A(testo: String, attiva: Boolean = true, fai: () -> Unit) = Voce.Azione(testo, attiva, fai)
     val online = AzioniOnline(gioco, mondo, this)
+    val trucchi = Trucchi(gioco, mondo)
 
     /** Dopo un'azione: salva, aggiorna la finestra e mostra le missioni completate. */
     private fun fatto(messaggio: String? = null) {
@@ -434,6 +435,7 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
             Voce("Palestre", "${p.palestre.values.count { it.mia }} tue su ${p.palestre.size}", azioni = listOf(A("Apri") { mondo.apri { palestre() } })),
             Voce("Uova", "${p.uova.size} uova", azioni = listOf(A("Apri") { mondo.apri { uova() } })),
             Voce("Diario", "Le tue ultime imprese", azioni = listOf(A("Apri") { mondo.apri { Finestra("Diario", "", p.diario.map { Voce(it) }) } })),
+            Voce("Trucchi", "Teletrasporto, soldi, animali, oggetti e altro", azioni = listOf(A("Apri") { mondo.apri { trucchi.menu() } })),
         ) + listOfNotNull(gioco.online?.let { o ->
             Voce("Account: ${o.nome}", if (o.connesso) "Online" else "Senza connessione", azioni = listOf(A("Esci") { gioco.esci() }))
         }))
@@ -571,6 +573,8 @@ class Azioni(private val gioco: AnimixGioco, private val mondo: SchermataMondo) 
     /** Per le prove su PC: apre una finestra per nome. */
     fun daNome(nome: String): Finestra = when (nome) {
         "menu" -> menu()
+        "trucchi" -> trucchi.menu()
+        "trucchi-animali" -> trucchi.daNome("animali")
         "squadra" -> squadra()
         "zaino" -> zaino()
         "missioni" -> missioni()

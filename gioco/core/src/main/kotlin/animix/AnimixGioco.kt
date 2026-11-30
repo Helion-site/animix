@@ -59,7 +59,10 @@ class AnimixGioco(val opzioni: Opzioni = Opzioni()) : Game() {
         private set
     private var fotogrammi = 0
 
-    fun ora(): Long = opzioni.ora ?: System.currentTimeMillis()
+    /** Quanto avanti è l'orologio del gioco rispetto all'ora vera (il trucco dell'ora). Non si salva. */
+    var avanti = 0L
+
+    fun ora(): Long = (opzioni.ora ?: System.currentTimeMillis()) + avanti
 
     override fun create() {
         grafica = Grafica()
@@ -225,7 +228,7 @@ class AnimixGioco(val opzioni: Opzioni = Opzioni()) : Game() {
 
     fun salva() {
         if (!opzioni.salva || !partita.iniziata) return
-        partita.salvata = ora()
+        partita.salvata = ora() - avanti
         runCatching { Gdx.files.local(FILE).writeString(partita.salva(), false, "UTF-8") }
             .onFailure { Gdx.app.error("Animix", "Salvataggio non riuscito", it) }
         online?.daSalvare = true

@@ -83,9 +83,9 @@ object Suolo {
                 }
                 classe in VERDI && n !in VERDI && n != Classe.ACQUA -> for (k in 0 until PX)
                     sulLato(i, k, 0) { x, y -> t[x, y] = Trame.per(t[x, y], 0.78f) }
-                classe == Classe.ACQUA && n != Classe.ACQUA -> for (k in 0 until PX) {
-                    sulLato(i, k, 0) { x, y -> t[x, y] = Trame.rgb("2f6f9e") }
-                    if (k % 3 != 0) sulLato(i, k, 1) { x, y -> t[x, y] = Trame.rgb("9fd2f2") }
+                classe != Classe.ACQUA && n == Classe.ACQUA && !classe.edificio -> for (k in 0 until PX) {
+                    sulLato(i, k, 0) { x, y -> t[x, y] = Trame.misto(t[x, y], RIVA_BAGNATA, 0.55f) }
+                    sulLato(i, k, 1) { x, y -> t[x, y] = Trame.per(t[x, y], 0.86f) }
                 }
                 classe == Classe.CAMPO && n != Classe.CAMPO -> for (k in 0 until PX)
                     sulLato(i, k, 1) { x, y -> t[x, y] = Trame.rgb("f2f0e6") }
@@ -94,6 +94,80 @@ object Suolo {
             if (classe.calpestabile && n.edificio) {
                 val f = floatArrayOf(0.64f, 0.76f, 0.87f, 0.95f)
                 for (prof in f.indices) for (k in 0 until PX) sulLato(i, k, prof) { x, y -> t[x, y] = Trame.per(t[x, y], f[prof]) }
+            }
+        }
+    }
+
+    private val ACQUA_BASSA = Trame.rgb("62b5e2")
+    private val ACQUA_MEDIA = Trame.rgb("3a8fcc")
+    private val ACQUA_FONDA = Trame.rgb("27629f")
+    private val RIFLESSO = Trame.rgb("c4eafa")
+    private val SCHIUMA = Trame.rgb("eef9fd")
+    private val RIVA_BAGNATA = Trame.rgb("4f5a48")
+
+    /** Quanto è fonda l'acqua: 0 accanto alla riva, 1 da 4 caselle in là. Fuori dall'acqua 0. */
+    private fun profondita(zona: Zona, gx: Int, gz: Int): Float {
+        if (zona.classe(gx, gz) != Classe.ACQUA) return 0f
+        for (r in 1..3) {
+            for (d in -r..r) {
+                for ((x, z) in arrayOf(gx + d to gz - r, gx + d to gz + r, gx - r to gz + d, gx + r to gz + d)) {
+                    val c = zona.classe(x, z)
+                    if (c != null && c != Classe.ACQUA) return (r - 1) / 3f
+                }
+            }
+        }
+        return 1f
+    }
+
+    /**
+     * L'acqua vicina alla parte aperta si disegna come acqua vera, non grigia come le parti chiuse:
+     * un canale stretto solo se tocca la parte aperta (2 caselle), un fiume largo fino a 8 caselle.
+     */
+    private fun acquaVista(zona: Zona, gx: Int, gz: Int): Boolean {
+        val r = if (profondita(zona, gx, gz) > 0f) 8 else 2
+        for (dz in -r..r) for (dx in -r..r) if (zona.aperta(gx + dx, gz + dz)) return true
+        return false
+    }
+
+    /**
+     * L'acqua, pixel per pixel: più chiara vicino alla riva e più blu in mezzo (sfumata tra le caselle),
+     * increspature ondulate a chiazze, qualche luccichio e la schiuma lungo le rive.
+     * Il disegno dipende dalla posizione nel mondo, così continua da una casella all'altra senza ripetersi.
+     */
+    private fun acqua(zona: Zona, gx: Int, gz: Int, t: Trame.Tessera, prof: (Int, Int) -> Float) {
+        for (y in 0 until PX) for (x in 0 until PX) {
+            val u = gx + (x + 0.5f) / PX - 0.5f
+            val v = gz + (y + 0.5f) / PX - 0.5f
+            val ix = kotlin.math.floor(u).toInt()
+            val iz = kotlin.math.floor(v).toInt()
+            val fx = u - ix
+            val fz = v - iz
+            val d = (prof(ix, iz) * (1 - fx) + prof(ix + 1, iz) * fx) * (1 - fz) +
+                (prof(ix, iz + 1) * (1 - fx) + prof(ix + 1, iz + 1) * fx) * fz
+            var c = if (d < 0.5f) Trame.misto(ACQUA_BASSA, ACQUA_MEDIA, d * 2) else Trame.misto(ACQUA_MEDIA, ACQUA_FONDA, (d - 0.5f) * 2)
+            val px = gx * PX + x
+            val py = gz * PX + y
+            val fase = py / 5.5f + 1.3f * kotlin.math.sin(px / 8f) + 0.7f * kotlin.math.sin((px + 2 * py) / 21f)
+            val banda = fase - kotlin.math.floor(fase)
+            val chiazza = kotlin.math.sin(px / 12f + 1.9f * kotlin.math.sin(py / 10f)) + 0.6f * kotlin.math.sin((px - py) / 17f)
+            if (chiazza > 0.45f) {
+                if (banda < 0.13f) c = Trame.misto(c, RIFLESSO, 0.7f)
+                else if (banda < 0.22f) c = Trame.per(c, 0.9f)
+            }
+            val h = caso(px, py, 5)
+            if (Math.floorMod(h, 1000) < 3) c = SCHIUMA
+            t[x, y] = Trame.piu(c, Math.floorMod(h ushr 10, 5) - 2)
+        }
+        // la schiuma dove l'acqua tocca la riva: continua da una casella all'altra, con qualche buco
+        for ((i, dd) in LATI.withIndex()) {
+            val n = zona.classe(gx + dd.first, gz + dd.second) ?: continue
+            if (n == Classe.ACQUA) continue
+            for (k in 0 until PX) {
+                val lungo = if (i < 2) gx * PX + k else gz * PX + k
+                val h = caso(lungo, if (i < 2) gz * 2 + i else gx * 2 + i - 2, 9)
+                sulLato(i, k, 0) { x, y -> t[x, y] = if (Math.floorMod(h, 5) != 0) SCHIUMA else Trame.misto(t[x, y], RIFLESSO, 0.6f) }
+                sulLato(i, k, 1) { x, y -> t[x, y] = Trame.misto(t[x, y], RIFLESSO, 0.45f) }
+                if (Math.floorMod(h, 3) == 0) sulLato(i, k, 2) { x, y -> t[x, y] = Trame.misto(t[x, y], SCHIUMA, 0.35f) }
             }
         }
     }
@@ -118,6 +192,13 @@ object Suolo {
         val lato = LATO * PX
         val buf = ByteArray(lato * lato * 3)
         val t = Trame.Tessera()
+        // profondità dell'acqua per le caselle del pezzo e quelle attorno (per sfumare da una casella all'altra)
+        val m = LATO + 2
+        val prof = FloatArray(m * m) { i -> profondita(zona, x0 - 1 + i % m, z0 - 1 + i / m) }
+        val profDi = { x: Int, z: Int ->
+            val i = (z - z0 + 1) * m + (x - x0 + 1)
+            if (x - x0 + 1 in 0 until m && z - z0 + 1 in 0 until m) prof[i] else profondita(zona, x, z)
+        }
         for (tz in 0 until LATO) for (tx in 0 until LATO) {
             val gx = x0 + tx
             val gz = z0 + tz
@@ -125,10 +206,13 @@ object Suolo {
             if (classe == null) {
                 t.px.fill(Trame.rgb("2e332b"))
             } else {
-                Trame.tessera(classe, gx, gz).px.copyInto(t.px)
+                val acqua = classe == Classe.ACQUA
+                if (acqua) acqua(zona, gx, gz, t, profDi) else Trame.tessera(classe, gx, gz).px.copyInto(t.px)
                 if (zona.aperta(gx, gz)) {
                     dettagli(zona, classe, gx, gz, t)
                     staccionata(zona, gx, gz, t)
+                } else if (acqua && acquaVista(zona, gx, gz)) {
+                    // l'acqua non si calpesta, ma vicino alla parte aperta si vede com'è
                 } else {
                     // fuori dalla parte esplorabile: scuro e quasi grigio, si vede che lì non si va
                     for (k in t.px.indices) {
@@ -329,7 +413,7 @@ object Suolo {
         for (z in 0 until zona.alto) for (x in 0 until zona.largo) {
             c.set(zona.classe(x, z)!!.colore)
             if (zona.notturna(x, z)) c.lerp(NOTTE, 0.235f)
-            if (!zona.aperta(x, z)) c.mul(0.4f, 0.4f, 0.4f, 1f)
+            if (!zona.aperta(x, z) && !(zona.classe(x, z) == Classe.ACQUA && acquaVista(zona, x, z))) c.mul(0.4f, 0.4f, 0.4f, 1f)
             p.setColor(c)
             p.drawPixel(x, z)
         }
