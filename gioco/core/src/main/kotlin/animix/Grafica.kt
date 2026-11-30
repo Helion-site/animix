@@ -218,6 +218,15 @@ class Grafica : Disposable {
     fun facciata(c: Classe): Texture = facciate.getValue(c)
     fun tetto(c: Classe): Texture = tetti.getValue(c)
 
+    /** Dentro gli edifici: la facciata dei muri e la loro cima (vedi Trame). */
+    val muroInterno: Texture = daTrama(Trame.muroInterno())
+    val cimaMuroInterno: Texture = daTrama(Trame.cimaMuroInterno())
+
+    private val mobili = mutableMapOf<String, Texture>()
+
+    /** Un mobile delle stanze (vedi Figure.mobile e Stanze). */
+    fun mobile(tipo: String): Texture = mobili.getOrPut(tipo) { daFigura(Figure.mobile(tipo)) }
+
     /** Tre alberi diversi: tondo chiaro, tondo scuro e conifera. */
     val alberi: List<Texture> = Trame.alberi().map { p ->
         Texture(p).also { it.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest); p.dispose(); tutte += it }

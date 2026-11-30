@@ -157,6 +157,102 @@ object Trame {
         }
     }
 
+    // ---------------------------------------------------------------- interni: pavimenti e muri
+    private val pavimenti = mutableMapOf<String, List<Tessera>>()
+
+    /** Il pavimento di una stanza o di un corridoio interno (vedi Suolo e Stanze). */
+    fun pavimento(nome: String, x: Int, z: Int): Tessera =
+        pavimenti.getOrPut(nome) { List(VARIANTI_TESSERA) { v -> disegnaPavimento(nome, v) } }[Math.floorMod(x * 7 + z * 13 + (x * z) % 5, VARIANTI_TESSERA)]
+
+    private fun disegnaPavimento(nome: String, v: Int): Tessera {
+        val rnd = Random(nome.hashCode() * 31 + v)
+        return when (nome) {
+            "parquet", "parquet_scuro", "legno_palestra" -> Tessera().apply {
+                val base = rgb(when (nome) { "parquet" -> "c08e5e"; "parquet_scuro" -> "8e5c3c"; else -> "dcb57e" })
+                val alta = if (nome == "legno_palestra") 3 else 4
+                for (fila in 0 until T / alta) {
+                    val giunto = (fila * 5 + v * 7) % T
+                    val toni = intArrayOf(rnd.nextInt(-10, 11), rnd.nextInt(-10, 11))
+                    for (y in fila * alta until (fila + 1) * alta) for (x in 0 until T) {
+                        var c = piu(base, toni[if (x < giunto) 0 else 1] + rnd.nextInt(-3, 4))
+                        if (x == giunto) c = piu(c, -30)
+                        if (y == (fila + 1) * alta - 1) c = piu(c, -14)
+                        if (rnd.nextInt(14) == 0) c = piu(c, -10)
+                        this[x, y] = c
+                    }
+                }
+                if (nome == "legno_palestra" && v == 0) for (x in 0 until T) this[x, 7] = rgb("d84a4a")
+            }
+            "piastrelle" -> piastrelle(rgb("efebe2"), rgb("cfcac0"), rgb("dcd7cd"), 8, rnd)
+            "bagno" -> piastrelle(rgb("d8ecf2"), rgb("c4e0ea"), rgb("a9c3cc"), 4, rnd).apply {
+                if (v == 2) for (y in 1..2) for (x in 5..6) this[x, y] = rgb("5f9fc0")
+            }
+            "negozio" -> piastrelle(rgb("f2efe8"), rgb("ebe7de"), rgb("cfcbc2"), 8, rnd).apply { this[2, 2] = rgb("ffffff"); this[10, 10] = rgb("ffffff") }
+            "cemento" -> rumore(rgb("aaa69e"), 5, rnd).apply { repeat(5) { this[rnd.nextInt(T), rnd.nextInt(T)] = rgb("8f8b84") } }
+            "moquette" -> rumore(rgb("7a2a34"), 4, rnd).apply {
+                for (y in 0 until T step 4) for (x in 0 until T step 4) this[x + (y / 4) % 2 * 2, y] = rgb("9a3a44")
+            }
+            "linoleum" -> rumore(rgb("ccd5c6"), 3, rnd).apply {
+                repeat(14) { this[rnd.nextInt(T), rnd.nextInt(T)] = rgb(if (rnd.nextBoolean()) "b3bfb0" else "e2e8dc") }
+            }
+            "marmo" -> lastre(rgb("e8e4dc"), 8, rnd).apply {
+                var x = rnd.nextInt(T); var y = 0
+                while (y < T) { this[x, y] = rgb("c9c4ba"); x = Math.floorMod(x + rnd.nextInt(-1, 2), T); y++ }
+            }
+            "cotto" -> piastrelle(rgb("c2724f"), rgb("b8674a"), rgb("e3cdb4"), 8, rnd)
+            "tappeto" -> Tessera().apply {
+                for (y in 0 until T) for (x in 0 until T) {
+                    val d = (Math.abs(x - 7.5f) + Math.abs(y - 7.5f)).toInt()
+                    this[x, y] = when {
+                        d % 8 == 0 -> rgb("e8d4a8")
+                        d % 8 in 3..4 -> rgb("2f4f7f")
+                        else -> piu(rgb("a8423a"), rnd.nextInt(-4, 5))
+                    }
+                }
+            }
+            else -> rumore(rgb("cfc6b2"), 4, rnd)
+        }
+    }
+
+    /** Piastrelle quadrate di [lato] pixel, a scacchiera di due colori, con le fughe. */
+    private fun piastrelle(a: Int, b: Int, fuga: Int, lato: Int, rnd: Random) = Tessera().apply {
+        for (y in 0 until T) for (x in 0 until T) {
+            val c = if ((x / lato + y / lato) % 2 == 0) a else b
+            this[x, y] = if (x % lato == 0 || y % lato == 0) fuga else piu(c, rnd.nextInt(-2, 3))
+        }
+    }
+
+    /** I muri dentro gli edifici sono più alti di quelli fuori (in caselle). */
+    const val ALTEZZA_MURO_INTERNO = 1.4f
+    fun altezzaMuroInterno() = (ALTEZZA_MURO_INTERNO * T).toInt()
+    fun altezzaAtlanteMuroInterno() = pot(altezzaMuroInterno())
+
+    /** La facciata dei muri interni: intonaco chiaro, fascia più scura in basso e battiscopa di legno. */
+    fun muroInterno(): Pixmap {
+        val h = altezzaMuroInterno()
+        val rnd = Random(77)
+        val a = IntArray(T * h) { piu(rgb("efe6d2"), rnd.nextInt(-3, 4)) }
+        for (x in 0 until T) {
+            a[x] = rgb("f8f2e4")
+            val fascia = h * 2 / 3
+            a[fascia * T + x] = rgb("c9b89a")
+            for (y in fascia + 1 until h - 2) a[y * T + x] = piu(rgb("dacdb2"), rnd.nextInt(-3, 4))
+            a[(h - 2) * T + x] = rgb("7a5232"); a[(h - 1) * T + x] = rgb("5a3c26")
+        }
+        val p = Pixmap(T, altezzaAtlanteMuroInterno(), Pixmap.Format.RGBA8888)
+        scrivi(p, a, T, h, 0, 0)
+        return p
+    }
+
+    /** La cima dei muri interni, vista dall'alto: scura, come nelle piante tagliate. */
+    fun cimaMuroInterno(): Pixmap {
+        val rnd = Random(78)
+        val t = rumore(rgb("4a3f38"), 4, rnd)
+        val p = Pixmap(T, T, Pixmap.Format.RGBA8888)
+        scrivi(p, t.px, T, T, 0, 0)
+        return p
+    }
+
     // ---------------------------------------------------------------- tetti e facciate: atlanti a bande
     /** Una banda per variante: in Suolo si sceglie con setUVRange(0, k/N, l, (k+1)/N). */
     fun bande(c: Classe): Int = if (c == Classe.EDIFICIO) Zona.VARIANTI else 1

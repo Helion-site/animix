@@ -78,7 +78,8 @@ fun main(args: Array<String>) {
         Figure.fermata(), Figure.cartello(), Figure.cassetta(), Figure.fumetto(), Figure.moneta(), Figure.uovo(),
         Figure.panchina(), Figure.lampione(), Figure.cestino(), Figure.cespuglio(), Figure.fioriera(), Figure.fiorellini(),
         Figure.bici(), Figure.fontana(), Figure.auto(Trame.rgb("d84a4a")), Figure.auto(Trame.rgb("2f6fdb")))
-    val righe = listOf(persone.take(13), persone.drop(13), icone, oggetti)
+    val mobili = Figure.MOBILI.map { Figure.mobile(it) }
+    val righe = listOf(persone.take(13), persone.drop(13), icone, oggetti, mobili.take(13), mobili.drop(13))
     val largoF = righe.maxOf { r -> r.sumOf { it.width * k + 8 } }
     val altoF = righe.sumOf { r -> r.maxOf { it.height } * k + 12 }
     val figure = Pixmap(largoF, altoF, Pixmap.Format.RGBA8888)

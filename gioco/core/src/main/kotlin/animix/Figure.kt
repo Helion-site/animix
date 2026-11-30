@@ -468,6 +468,118 @@ object Figure {
         return t.pixmap()
     }
 
+    // ---------------------------------------------------------------- mobili degli interni (vedi Stanze)
+    /** Tutti i mobili che Stanze sa mettere. */
+    val MOBILI = listOf("divano", "tv", "libreria", "pianta", "tavolino", "letto", "armadio", "scrivania", "cucina", "frigo",
+        "tavolo", "vasca", "lavandino", "scaffale", "scatole", "bancone", "schermo", "poltrona", "lavagna", "cattedra", "banco",
+        "spalliera", "canestro", "panca", "armadietti", "panchina")
+
+    /** Larghezza, altezza e quanto sta sollevato da terra, in caselle (come le persone: 20 pixel per casella). */
+    fun misura(tipo: String): Triple<Float, Float, Float> = misure.getOrPut(tipo) {
+        val p = mobile(tipo)
+        val m = Triple(p.width / 20f, p.height / 20f, when (tipo) { "lavagna" -> 0.45f; "schermo" -> 0.3f; else -> 0f })
+        p.dispose()
+        m
+    }
+
+    private val misure = mutableMapOf<String, Triple<Float, Float, Float>>()
+
+    fun mobile(tipo: String): Pixmap {
+        val legno = c("9a6a40"); val legnoChiaro = c("c08e5e"); val metallo = c("9ea4aa"); val bianco = c("eeeae2")
+        val t: Tela
+        when (tipo) {
+            "divano" -> { t = Tela(32, 16)
+                t.r(1, 3, 30, 10, c("b3574b")); t.r(0, 6, 3, 14, c("9a4a40")); t.r(28, 6, 31, 14, c("9a4a40"))
+                t.r(3, 10, 28, 14, c("c4685a")); t.r(15, 10, 16, 14, c("9a4a40")); t.r(3, 3, 28, 4, c("c4685a"))
+                t.p(8, 6, c("e8d4a8")); t.p(22, 6, c("e8d4a8")) }
+            "tv" -> { t = Tela(18, 16)
+                t.r(1, 0, 16, 9, c("22252c")); t.r(2, 1, 15, 8, c("3a5a7a")); t.r(3, 2, 7, 3, c("6a8aaa"))
+                t.r(2, 10, 15, 15, legno); t.r(2, 12, 15, 12, c("6b4a2b")); t.p(8, 10, metallo) }
+            "libreria" -> { t = Tela(18, 28)
+                t.r(0, 0, 17, 27, legno); t.r(2, 2, 15, 25, c("5a3c26"))
+                val libri = listOf("c0392b", "2f6fdb", "43a047", "e3b43a", "8e44ad", "e8e2d4").map(::c)
+                for (ripiano in 0..3) { val y = 2 + ripiano * 6
+                    t.r(2, y + 5, 15, y + 5, legnoChiaro)
+                    var x = 2; var k = ripiano
+                    while (x < 15) { val lw = 1 + (k % 2); t.r(x, y + 1 + k % 2, x + lw - 1, y + 4, libri[k % libri.size]); x += lw + 1; k++ } } }
+            "pianta" -> { t = Tela(10, 18)
+                t.r(2, 12, 7, 17, c("c0703d")); t.r(1, 12, 8, 13, c("d0804d"))
+                t.ellisse(5f, 7f, 4.5f, 6f, c("3f8a3a")); t.ellisse(3.5f, 5f, 2f, 2.5f, c("5fa04c")); t.p(6, 3, c("7cc25f")) }
+            "tavolino" -> { t = Tela(20, 8)
+                t.r(0, 0, 19, 2, legnoChiaro); t.r(2, 3, 3, 7, legno); t.r(16, 3, 17, 7, legno); t.r(8, 0, 11, 0, c("e8d4a8")) }
+            "letto" -> { t = Tela(30, 20)
+                t.r(0, 0, 29, 8, legno); t.r(1, 1, 28, 7, legnoChiaro)
+                t.r(1, 8, 28, 17, c("7d9cc0")); t.r(3, 7, 12, 10, bianco); t.r(17, 7, 26, 10, bianco)
+                t.r(1, 13, 28, 13, c("5d7ca0")); t.r(0, 17, 1, 19, legno); t.r(28, 17, 29, 19, legno) }
+            "armadio" -> { t = Tela(20, 30)
+                t.r(0, 0, 19, 29, legno); t.r(1, 1, 9, 27, legnoChiaro); t.r(10, 1, 18, 27, legnoChiaro)
+                t.r(9, 1, 10, 27, c("6b4a2b")); t.r(7, 12, 7, 15, metallo); t.r(12, 12, 12, 15, metallo); t.r(0, 28, 19, 29, c("5a3c26")) }
+            "scrivania" -> { t = Tela(22, 14)
+                t.r(0, 4, 21, 6, legnoChiaro); t.r(1, 7, 2, 13, legno); t.r(19, 7, 20, 13, legno); t.r(13, 7, 18, 11, legno)
+                t.r(3, 0, 4, 3, metallo); t.r(2, 0, 6, 0, c("f2d14b")); t.r(9, 1, 15, 3, c("3a5a7a")) }
+            "cucina" -> { t = Tela(40, 20)
+                t.r(0, 6, 39, 19, bianco); t.r(0, 5, 39, 6, c("8a857c"))
+                for (x in intArrayOf(1, 11, 21, 31)) { t.r(x, 9, x + 7, 18, c("dcd7cd")); t.p(x + 6, 11, metallo) }
+                t.r(12, 4, 19, 5, c("3a3a44")); t.p(14, 4, c("e85a2a")); t.p(17, 4, c("e85a2a"))
+                t.r(26, 3, 32, 5, metallo); t.r(28, 0, 29, 3, metallo) }
+            "frigo" -> { t = Tela(14, 30)
+                t.r(0, 0, 13, 29, c("e8eef0")); t.r(0, 11, 13, 11, c("b8c4c8")); t.r(10, 4, 10, 8, metallo); t.r(10, 14, 10, 22, metallo)
+                t.p(3, 3, c("e53935")); t.p(5, 4, c("43a047")) }
+            "tavolo" -> { t = Tela(28, 16)
+                t.r(0, 2, 5, 15, legno); t.r(22, 2, 27, 15, legno); t.r(1, 3, 4, 7, legnoChiaro); t.r(23, 3, 26, 7, legnoChiaro)
+                t.r(4, 6, 23, 8, legnoChiaro); t.r(6, 9, 7, 15, legno); t.r(20, 9, 21, 15, legno)
+                t.r(10, 4, 17, 6, bianco); t.p(13, 4, c("e53935")) }
+            "vasca" -> { t = Tela(30, 14)
+                t.r(0, 3, 29, 13, bianco); t.r(2, 4, 27, 8, c("a8d8f0")); t.r(3, 5, 10, 5, c("d8f0fa")); t.r(25, 0, 26, 3, metallo) }
+            "lavandino" -> { t = Tela(12, 20)
+                t.r(1, 0, 10, 7, c("bfe6ff")); t.r(2, 1, 4, 2, c("eaf8ff"))
+                t.r(0, 9, 11, 12, bianco); t.r(4, 13, 7, 19, bianco); t.r(5, 8, 6, 9, metallo) }
+            "scaffale" -> { t = Tela(26, 28)
+                t.r(0, 0, 25, 27, metallo); t.r(1, 1, 24, 26, c("d8dcdf"))
+                val merce = listOf("e53935", "f39c12", "2f6fdb", "43a047", "e3b43a", "8e44ad", "ffffff").map(::c)
+                for (ripiano in 0..3) { val y = 1 + ripiano * 7
+                    t.r(1, y + 6, 24, y + 6, c("7a7f88"))
+                    for (k in 0 until 6) t.r(2 + k * 4, y + 2 + (k + ripiano) % 2, 4 + k * 4, y + 5, merce[(k + ripiano * 2) % merce.size]) } }
+            "scatole" -> { t = Tela(16, 14)
+                t.r(0, 5, 9, 13, c("c9a46a")); t.r(7, 0, 15, 8, c("b8935a")); t.r(9, 10, 15, 13, c("c9a46a"))
+                t.r(3, 5, 4, 13, c("e3d2a8")); t.r(10, 0, 11, 8, c("e3d2a8")) }
+            "bancone" -> { t = Tela(32, 18)
+                t.r(0, 6, 31, 17, c("3f8a5a")); t.r(0, 5, 31, 6, c("e8e2d4")); t.r(0, 10, 31, 10, c("2e6a44"))
+                t.r(20, 0, 28, 5, c("3a3a44")); t.r(21, 1, 27, 2, c("6ad06a")) }
+            "schermo" -> { t = Tela(80, 36)
+                t.r(0, 0, 79, 35, c("2a2a30")); t.r(3, 3, 76, 32, c("e8eef4")); t.r(10, 8, 40, 18, c("a8c8e8")); t.r(44, 12, 70, 26, c("c8d8b8")) }
+            "poltrona" -> { t = Tela(14, 14)
+                t.r(1, 0, 12, 8, c("a33b3b")); t.r(0, 5, 1, 13, c("7a2a2a")); t.r(12, 5, 13, 13, c("7a2a2a")); t.r(2, 8, 11, 12, c("c04848")) }
+            "lavagna" -> { t = Tela(40, 24)
+                t.r(0, 0, 39, 21, c("8a5a2b")); t.r(2, 2, 37, 19, c("2f5a3f"))
+                t.linea(6, 6, 18, 6, bianco); t.linea(6, 10, 24, 10, bianco); t.linea(6, 14, 14, 14, bianco); t.r(26, 8, 32, 14, c("4a7a5a"))
+                t.r(4, 21, 35, 23, c("6b4a2b")); t.r(30, 21, 32, 21, bianco) }
+            "cattedra" -> { t = Tela(26, 14)
+                t.r(0, 3, 25, 13, legno); t.r(0, 2, 25, 3, legnoChiaro); t.r(2, 6, 23, 11, legnoChiaro); t.r(4, 0, 9, 2, c("e8e2d4")) }
+            "banco" -> { t = Tela(16, 14)
+                t.r(0, 4, 15, 5, c("dcb57e")); t.r(1, 6, 1, 13, metallo); t.r(14, 6, 14, 13, metallo)
+                t.r(4, 7, 11, 9, c("3f62a8")); t.r(5, 10, 5, 13, metallo); t.r(10, 10, 10, 13, metallo); t.r(3, 1, 7, 3, bianco) }
+            "spalliera" -> { t = Tela(24, 32)
+                t.r(0, 0, 2, 31, legno); t.r(21, 0, 23, 31, legno)
+                for (y in 2 until 30 step 3) t.r(3, y, 20, y, legnoChiaro) }
+            "canestro" -> { t = Tela(20, 40)
+                t.r(9, 12, 10, 39, metallo); t.r(6, 37, 13, 39, c("3a3a44"))
+                t.r(1, 0, 18, 11, bianco); t.r(6, 4, 13, 9, -1); t.r(6, 4, 13, 4, c("e53935")); t.r(6, 9, 13, 9, c("e53935"))
+                t.r(6, 4, 6, 9, c("e53935")); t.r(13, 4, 13, 9, c("e53935")); t.r(5, 11, 14, 12, c("e85a2a")) }
+            "panca" -> { t = Tela(30, 8)
+                t.r(0, 0, 29, 2, legnoChiaro); t.r(2, 3, 3, 7, legno); t.r(26, 3, 27, 7, legno) }
+            "armadietti" -> { t = Tela(22, 30)
+                val col = c("4f6f86")
+                t.r(0, 0, 21, 29, col)
+                for (k in 0..2) { val x = 1 + k * 7; t.r(x, 1, x + 5, 28, piu(col, 18)); t.r(x + 1, 3, x + 4, 3, piu(col, -20))
+                    t.r(x + 1, 5, x + 4, 5, piu(col, -20)); t.r(x + 4, 14, x + 4, 16, metallo) } }
+            "panchina" -> return panchina()
+            else -> { t = Tela(8, 8); t.r(0, 0, 7, 7, c("ff00ff")) }
+        }
+        t.contorno(c("2a2420"))
+        return t.pixmap()
+    }
+
     fun fiorellini(): Pixmap {
         val t = Tela(9, 7)
         t.linea(1, 6, 1, 3, c("3f8a3a")); t.linea(4, 6, 4, 2, c("3f8a3a")); t.linea(7, 6, 7, 3, c("3f8a3a"))

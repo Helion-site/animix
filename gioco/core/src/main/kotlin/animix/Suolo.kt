@@ -98,6 +98,37 @@ object Suolo {
         }
     }
 
+    /** Il pavimento dentro gli edifici: dipende dalla stanza (vedi Stanze). Null fuori dagli edifici. */
+    private fun pavimentoInterno(zona: Zona, classe: Classe, stanza: Stanza?, gx: Int, gz: Int): Trame.Tessera? {
+        if (!zona.interno) return null
+        val nome = when {
+            stanza != null && stanza.tappeto(gx, gz) -> "tappeto"
+            stanza != null -> when (stanza.tipo) {
+                TipoStanza.SOGGIORNO, TipoStanza.UFFICIO -> "parquet"
+                TipoStanza.CAMERA -> "parquet_scuro"
+                TipoStanza.CUCINA -> "piastrelle"
+                TipoStanza.BAGNO -> "bagno"
+                TipoStanza.RIPOSTIGLIO -> "cemento"
+                TipoStanza.NEGOZIO -> "negozio"
+                TipoStanza.CINEMA -> "moquette"
+                TipoStanza.AULA -> "linoleum"
+                TipoStanza.PALESTRA -> "legno_palestra"
+            }
+            classe == Classe.PIAZZA -> if (Stanze.genere(zona) == "casa") "cotto" else "marmo"
+            else -> return null
+        }
+        return Trame.pavimento(nome, gx, gz)
+    }
+
+    /** Il bordo chiaro del tappeto dove finisce. */
+    private fun bordoTappeto(s: Stanza, gx: Int, gz: Int, t: Trame.Tessera) {
+        val bordo = Trame.rgb("e8d4a8")
+        for ((i, d) in LATI.withIndex()) {
+            if (s.tappeto(gx + d.first, gz + d.second)) continue
+            for (k in 0 until PX) { sulLato(i, k, 0) { x, y -> t[x, y] = Trame.rgb("6a2a24") }; sulLato(i, k, 1) { x, y -> t[x, y] = bordo } }
+        }
+    }
+
     /** La staccionata dove la parte aperta confina con quella chiusa: due assi e un palo ogni 4 pixel. */
     private fun staccionata(zona: Zona, gx: Int, gz: Int, t: Trame.Tessera) {
         for ((i, d) in LATI.withIndex()) {
@@ -118,6 +149,7 @@ object Suolo {
         val lato = LATO * PX
         val buf = ByteArray(lato * lato * 3)
         val t = Trame.Tessera()
+        val stanze = if (zona.interno) Stanze.di(zona) else null
         for (tz in 0 until LATO) for (tx in 0 until LATO) {
             val gx = x0 + tx
             val gz = z0 + tz
@@ -125,7 +157,10 @@ object Suolo {
             if (classe == null) {
                 t.px.fill(Trame.rgb("2e332b"))
             } else {
-                Trame.tessera(classe, gx, gz).px.copyInto(t.px)
+                val stanza = stanze?.di(gx, gz)
+                val dentro = pavimentoInterno(zona, classe, stanza, gx, gz)
+                (dentro ?: Trame.tessera(classe, gx, gz)).px.copyInto(t.px)
+                if (stanza != null && stanza.tappeto(gx, gz)) bordoTappeto(stanza, gx, gz, t)
                 if (zona.aperta(gx, gz)) {
                     dettagli(zona, classe, gx, gz, t)
                     staccionata(zona, gx, gz, t)
@@ -184,20 +219,26 @@ object Suolo {
             luce[(z - z0) * w + (x - x0)] = vicino
         }
         fun acceso(x: Int, z: Int) = x in x0 until x0 + w && z in z0 until z0 + h && luce[(z - z0) * w + (x - x0)]
-        fun alto(x: Int, z: Int) = zona.classe(x, z)?.altezza ?: 0f
+        // dentro gli edifici i muri sono più alti e intonacati, con la cima scura
+        fun altezza(c: Classe) = if (zona.interno && c == Classe.MURO) Trame.ALTEZZA_MURO_INTERNO else c.altezza
+        fun alto(x: Int, z: Int) = zona.classe(x, z)?.let(::altezza) ?: 0f
         for (classe in Classe.entries.filter { it.edificio }) for (illuminato in listOf(true, false)) {
-            val a = classe.altezza
+            val dentro = zona.interno && classe == Classe.MURO
+            val a = altezza(classe)
             val scuro = if (illuminato) null else ColorAttribute.createDiffuse(0.42f, 0.42f, 0.42f, 1f)
-            val tetto = mb.part("tetto_${classe}_$illuminato", GL20.GL_TRIANGLES, attr, materiale(g.tetto(classe), scuro))
-            val muri = mb.part("muri_${classe}_$illuminato", GL20.GL_TRIANGLES, attr, materiale(g.facciata(classe), scuro))
+            // Attenzione: ModelBuilder mette i vertici sempre nell'ultima parte creata. Prima si fanno tutti i tetti,
+            // poi si crea la parte dei muri e si fanno tutti i muri (prima i tetti finivano nella parte dei muri).
+            val tetto = mb.part("tetto_${classe}_$illuminato", GL20.GL_TRIANGLES, attr,
+                materiale(if (dentro) g.cimaMuroInterno else g.tetto(classe), scuro))
             // atlanti a bande: una banda per variante; mezzo pixel di margine per non prendere la banda vicina
-            val bande = Trame.bande(classe)
-            val hTetto = Trame.altezzaAtlanteTetti(classe).toFloat()
-            val hMuro = Trame.altezzaAtlanteFacciate(classe).toFloat()
-            val caselleMuro = (Trame.larghezzaFacciata(classe) / Trame.T).toFloat()
+            val bande = if (dentro) 1 else Trame.bande(classe)
+            val hTetto = if (dentro) Trame.T.toFloat() else Trame.altezzaAtlanteTetti(classe).toFloat()
+            val pxMuro = if (dentro) Trame.altezzaMuroInterno() else Trame.altezzaFacciata(classe)
+            val hMuro = (if (dentro) Trame.altezzaAtlanteMuroInterno() else Trame.altezzaAtlanteFacciate(classe)).toFloat()
+            val caselleMuro = if (dentro) 1f else (Trame.larghezzaFacciata(classe) / Trame.T).toFloat()
             fun banda(x: Int, z: Int) = if (bande > 1) zona.variante(x, z) else 0
             fun vTetto(k: Int) = (k * Trame.T + 0.5f) / hTetto to ((k + 1) * Trame.T - 0.5f) / hTetto
-            fun vMuro(k: Int) = (k * Trame.altezzaFacciata(classe) + 0.5f) / hMuro to ((k + 1) * Trame.altezzaFacciata(classe) - 0.5f) / hMuro
+            fun vMuro(k: Int) = (k * pxMuro + 0.5f) / hMuro to ((k + 1) * pxMuro - 0.5f) / hMuro
             fun mio(x: Int, z: Int) = zona.classe(x, z) == classe && acceso(x, z) == illuminato
             for (z in z0 until z0 + h) {
                 var x = x0
@@ -212,8 +253,12 @@ object Suolo {
                     tetto.rect(x.toFloat(), a, z + 1f, fine + 1f, a, z + 1f, fine + 1f, a, z.toFloat(), x.toFloat(), a, z.toFloat(), 0f, 1f, 0f)
                     x = fine + 1
                 }
+            }
+            val muri = mb.part("muri_${classe}_$illuminato", GL20.GL_TRIANGLES, attr,
+                materiale(if (dentro) g.muroInterno else g.facciata(classe), scuro))
+            for (z in z0 until z0 + h) {
                 // facciate verso sud (quelle che si vedono di più)
-                x = x0
+                var x = x0
                 while (x < x0 + w) {
                     if (!mio(x, z) || alto(x, z + 1) >= a) { x++; continue }
                     val k = banda(x, z)
@@ -269,6 +314,12 @@ object Suolo {
                     figure += Decal.newDecal(0.4f, 0.6f, TextureRegion(g.canna), true).apply { setPosition(ox, 0.28f, oz) }
                 else -> if (zona.aperta(x, z) && !zona.interno) arredo(zona, g, classe, x, z, f, figure, luci)   // dentro gli edifici niente lampioni e fontane
             }
+        }
+        // dentro gli edifici: i mobili delle stanze e dei corridoi (vedi Stanze)
+        if (zona.interno) for (m in Stanze.di(zona).mobili) {
+            if (m.x < x0 || m.x >= x0 + w || m.z < z0 || m.z >= z0 + h) continue
+            val (mw, mh, su) = Figure.misura(m.tipo)
+            figure += decal(g.mobile(m.tipo), mw, mh, m.x, m.z, mh / 2f + su)
         }
         return Pezzo(modello, ModelInstance(modello), tex, figure, luci)
     }
