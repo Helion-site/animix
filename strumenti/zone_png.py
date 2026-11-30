@@ -20,6 +20,8 @@ import mappa_parchi as mp
 import mappa_stazione as ms
 import mappa_zone_udine as mz
 import zone_aperte
+import interni
+import ritocchi_zone
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 GIOCO = os.path.join(QUI, "..", "gioco", "assets")
@@ -243,6 +245,15 @@ PALESTRE = [("Collezionista", "cittafiera"), ("Ettore", "stadio"), ("Erika", "pi
 SERVIZI = [("Bepi", "NEGOZIO", "bepi"), ("Mirela", "NEGOZIO", "mirela"), ("Zorzi", "NEGOZIO", "zorzi"),
            ("Sandra", "NEGOZIO", "sandra"), ("Catine", "NEGOZIO", "catine"), ("Ines", "NEGOZIO", "ines"),
            ("Nini", "TRENO", "nini")]
+# le porte degli edifici con l'interno (vedi interni.py): dove sta la porta fuori e come si chiama
+PORTE = {
+    "copernico": (lambda: interni.SCUOLE["copernico"]["porta"], "Scuola Copernico", "Si entra nella scuola."),
+    "zanon": (lambda: interni.SCUOLE["zanon"]["porta"], "Scuola Zanon", "Si entra nella scuola."),
+    "malignani": (lambda: interni.SCUOLE["malignani"]["porta"], "Scuola Malignani", "Si entra nella scuola."),
+    "galleria": (lambda: mz.latlon(mz.BB_FIERA, 716, 784), "Centro commerciale",
+                 "Si entra nella galleria di Città Fiera."),
+}
+
 GENTE = [("Nonno Pieri", "pieri"), ("edicolante", "edicola"), ("postino", "postino"), ("tifoso", "tifoso"),
          ("Angelo", "angelo")]
 
@@ -307,12 +318,22 @@ def main():
     mg.stazione(data, os.path.join(cartella, "gorizia-stazione.png"))
     mg.centro(data, os.path.join(cartella, "gorizia-centro.png"))
     mg.parco(data, os.path.join(cartella, "gorizia-parco-casa.png"))
+    dentro = interni.tutti()
+    interni.disegna_piante(cartella)
+    citta_dentro = lambda k: "Gorizia" if k == "casa:Blaze" else "Udine"
 
     # ogni segnalino va nella zona più dettagliata che lo contiene; i doppioni restano una volta sola
     cose = {zid: [] for zid in zone}
     occupate = {zid: set() for zid in zone}
     visti = []
     contatori = {}
+    # le cose che stanno dentro gli edifici vincono: le loro copie fuori (per esempio le palestre delle scuole
+    # sulla mappa delle strade) si saltano
+    for k, piani in dentro.items():
+        for zi in piani:
+            for c in zi["cose"]:
+                if c[0] in ("PALESTRA", "NEGOZIO", "TRENO", "ALLENATORE"):
+                    visti.append(((c[0], c[1], citta_dentro(k)), (0.0, 0.0)))
     for s in sorted(segnalini, key=lambda s: zone[s["zona"]]["tm"]):
         citta = INFO[s["zona"]][1]
         lat, lon = s["ll"]
@@ -365,61 +386,115 @@ def main():
             occupate[z["id"]].add((ix, iy))
             cose[z["id"]].append(("NEGOZIO", "ines", ix, iy, "", "Ines, bibliotecaria", "Nella biblioteca del Copernico."))
 
+    # le porte: da fuori si entra negli edifici; da dentro si torna fuori davanti alla porta
+    def collega(k, z, tx, ty, nome, desc):
+        terra = next(zi for zi in dentro[k] if zi["terra"])
+        u = terra["uscita_porta"]
+        occupate[z["id"]].add((tx, ty))
+        cose[z["id"]].append(("PORTA", f"porta_{terra['id']}", tx, ty, f"{terra['id']};{u[2]};{u[3]}", nome, desc))
+        u[4] = f"{z['id']};{tx};{ty}"
+        terra["uscita"] = u[4]
+    for k, (dove, nome, desc) in PORTE.items():
+        lat, lon = dove()
+        z = piu_fine(lat, lon, "Udine")
+        collega(k, z, *libera_vicina(z, *casella(z, lat, lon), occupate[z["id"]]), nome, desc)
+    for zid in list(cose):
+        for c in list(cose[zid]):
+            if c[0] == "CASA" and f"casa:{c[1]}" in dentro:
+                z = zone[zid]
+                tx, ty = libera_vicina(z, c[2] + 1, c[3], occupate[zid])
+                collega(f"casa:{c[1]}", z, tx, ty, "Casa di Blaze, Maren e Shay" if c[1] == "Blaze" else f"Casa di {c[1]}",
+                        "Si entra in casa.")
+
     # le parti esplorabili: le cose, l'erba vicina e le strade tra le location
     print("parti esplorabili:")
-    zone_aperte.calcola(zone, cose, rotte_tra_location(), ancore_gorizia(), casella, a_latlon_array,
-                        lambda zid: INFO[zid][1])
+    rotte, extra = rotte_tra_location(), ancore_gorizia()
+    zone_aperte.calcola(zone, cose, rotte, extra, casella, a_latlon_array, lambda zid: INFO[zid][1])
+    # i ritocchi a mano: in ogni zona resta aperto solo quello che serve (vedi ritocchi_zone.py)
+    for zid, regole in ritocchi_zone.RITOCCHI.items():
+        if zid not in zone:
+            continue
+        z = zone[zid]
+        punti = [tuple(int(v) for v in casella(z, la, lo)) for la, lo in extra.get(zid, [])]
+        a, b = zone_aperte.ritocca(z, regole, cose[zid], punti, rotte.get(INFO[zid][1], []), casella)
+        print(f"  {zid}: ritocchi a mano, caselle aperte da {a} a {b}")
 
     # scrittura
     os.makedirs(os.path.join(GIOCO, "zone"), exist_ok=True)
     os.makedirs(os.path.join(GIOCO, "mappe"), exist_ok=True)
-    lettere = "abcdefghijklmnopqrstuvwxyz"
     for zid, z in zone.items():
         nome, citta, erba, colle, urbano = INFO[zid]
         th, tw = z["tiles"].shape
         pr = z["pr"]
-        righe = [f"id={zid}", f"nome={nome}", f"citta={citta}", f"tm={z['tm']}", f"largo={tw}", f"alto={th}",
+        testa = [f"id={zid}", f"nome={nome}", f"citta={citta}", f"tm={z['tm']}", f"largo={tw}", f"alto={th}",
                  f"geo={pr['lat1']!r},{pr['lon0']!r},{pr['kx']!r},{pr['ky']!r},{z['x0']!r},{z['y0']!r}",
                  f"png={zid}.png", f"pngP={z['P']}", "pngOx=20", "pngOy=84",
-                 f"erba={erba}", f"colle={colle}", f"urbano={urbano}", "griglia"]
-        for y in range(th):
-            riga = []
-            x = 0
-            while x < tw:
-                c = lettere[z["tiles"][y, x]]
-                if z["notte"][y, x]:
-                    c = c.upper()
-                n = 1
-                while x + n < tw and lettere[z["tiles"][y, x + n]].__eq__(c.lower()) and bool(z["notte"][y, x + n]) == c.isupper():
-                    n += 1
-                riga.append((str(n) if n > 1 else "") + c)
-                x += n
-            righe.append("".join(riga))
-        # le caselle aperte (#) e chiuse (.), a gruppi come la griglia
-        righe.append("aperte")
-        for y in range(th):
-            riga = []
-            x = 0
-            while x < tw:
-                v = bool(z["aperta"][y, x])
-                n = 1
-                while x + n < tw and bool(z["aperta"][y, x + n]) == v:
-                    n += 1
-                riga.append((str(n) if n > 1 else "") + ("#" if v else "."))
-                x += n
-            righe.append("".join(riga))
-        righe.append("cose")
-        for (genere, cid, x, y, extra, nomec, desc) in cose[zid]:
-            righe.append("|".join([genere, cid, str(x), str(y), extra, nomec.replace("|", "/"), desc.replace("|", "/").replace("\n", " ")]))
-        with open(os.path.join(GIOCO, "zone", f"{zid}.txt"), "w", encoding="utf-8") as f:
-            f.write("\n".join(righe) + "\n")
+                 f"erba={erba}", f"colle={colle}", f"urbano={urbano}"]
+        scrivi(zid, testa, z["tiles"], z["notte"], z["aperta"], cose[zid])
         # la mappa del gioco è il PNG del vault; se manca, quello appena disegnato
         dal_vault = os.path.join(VAULT_PNG, f"{zid}.png")
         shutil.copyfile(dal_vault if os.path.exists(dal_vault) else z["png"], os.path.join(GIOCO, "mappe", f"{zid}.png"))
         print(f"{zid}: {tw}x{th} tile da {z['tm']} m, {len(cose[zid])} cose")
+    # gli interni: una zona per ogni piano, senza posizione vera (si entra e si esce dalle porte)
+    geo_finta = "0.0,0.0,1.0,1.0,0,0"
+    elenco = list(zone.keys())
+    for k, piani in dentro.items():
+        for zi in piani:
+            th, tw = zi["tiles"].shape
+            testa = [f"id={zi['id']}", f"nome={zi['nome']}", f"citta={citta_dentro(k)}", f"tm={interni.TM}",
+                     f"largo={tw}", f"alto={th}", f"geo={geo_finta}", f"png={zi['png']}",
+                     f"pngP={interni.sc.T // interni.S}", f"pngOx={interni.sc.OX - interni.sc.T // (2 * interni.S)}",
+                     f"pngOy={interni.sc.OY - interni.sc.T // (2 * interni.S)}", "erba=Parchi", "colle=Castello",
+                     "urbano=Centro", "interno=1", f"uscita={zi.get('uscita', '')}"]
+            scrivi(zi["id"], testa, zi["tiles"], np.zeros(zi["tiles"].shape, bool), zi["aperta"],
+                   [tuple(c) for c in zi["cose"]])
+            dal_vault = os.path.join(VAULT_PNG, zi["png"])
+            shutil.copyfile(dal_vault if os.path.exists(dal_vault) else os.path.join(cartella, zi["png"]),
+                            os.path.join(GIOCO, "mappe", zi["png"]))
+            elenco.append(zi["id"])
+            print(f"{zi['id']}: {tw}x{th} caselle da {interni.TM} m, {len(zi['cose'])} cose (interno)")
     with open(os.path.join(GIOCO, "zone", "elenco.txt"), "w", encoding="utf-8") as f:
-        f.write("\n".join(zone.keys()) + "\n")
+        f.write("\n".join(elenco) + "\n")
     shutil.rmtree(cartella, ignore_errors=True)
+
+
+def scrivi(zid, testa, tiles, notte, aperta, cose_zona):
+    """Scrive gioco/assets/zone/<zid>.txt: l'intestazione, la griglia, le caselle aperte e le cose."""
+    lettere = "abcdefghijklmnopqrstuvwxyz"
+    righe = list(testa) + ["griglia"]
+    th, tw = tiles.shape
+    z = dict(tiles=tiles, notte=notte, aperta=aperta)
+    for y in range(th):
+        riga = []
+        x = 0
+        while x < tw:
+            c = lettere[z["tiles"][y, x]]
+            if z["notte"][y, x]:
+                c = c.upper()
+            n = 1
+            while x + n < tw and lettere[z["tiles"][y, x + n]].__eq__(c.lower()) and bool(z["notte"][y, x + n]) == c.isupper():
+                n += 1
+            riga.append((str(n) if n > 1 else "") + c)
+            x += n
+        righe.append("".join(riga))
+    # le caselle aperte (#) e chiuse (.), a gruppi come la griglia
+    righe.append("aperte")
+    for y in range(th):
+        riga = []
+        x = 0
+        while x < tw:
+            v = bool(z["aperta"][y, x])
+            n = 1
+            while x + n < tw and bool(z["aperta"][y, x + n]) == v:
+                n += 1
+            riga.append((str(n) if n > 1 else "") + ("#" if v else "."))
+            x += n
+        righe.append("".join(riga))
+    righe.append("cose")
+    for (genere, cid, x, y, extra, nomec, desc) in cose_zona:
+        righe.append("|".join([genere, cid, str(x), str(y), extra, nomec.replace("|", "/"), desc.replace("|", "/").replace("\n", " ")]))
+    with open(os.path.join(GIOCO, "zone", f"{zid}.txt"), "w", encoding="utf-8") as f:
+        f.write("\n".join(righe) + "\n")
 
 
 if __name__ == "__main__":

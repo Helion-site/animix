@@ -62,7 +62,9 @@ In un angolo dello schermo c'è sempre una **piccola cartina**. Se la tocchi, si
 - Il centro di Gorizia, con Via Duca d'Aosta, Via Aquileia e la stazione **Gorizia Centrale**.
 - Luoghi visibili: **Parco della Rimembranza** e il fiume **Isonzo** in alto a sinistra.
 - Nel gioco: una **palestra boss** al centro, la stazione con il treno per Udine e la casa di Blaze, Maren e Shay.
-- Le mappe a tile di Gorizia, fatte con le strade vere, sono in [[Gorizia]]. I parchi di Udine sono in [[Parchi di Udine]], la stazione in [[Stazione di Udine]].
+- Le mappe a tile di Gorizia, fatte con le strade vere, sono in [[Gorizia]]. I parchi di Udine sono in [[Parchi di Udine]], la stazione in [[Stazione di Udine]]. Le scuole, il centro commerciale e le case hanno un interno: vedi [[Interni]].
+
+In ogni zona si può camminare solo nelle parti che servono: i posti con le cose del gioco, i parchi veri e le strade tra le zone. Il resto è chiuso, con la staccionata. Le parti aperte le calcola `strumenti/zone_aperte.py`; poi Claude le ha ritoccate a mano zona per zona, in `strumenti/ritocchi_zone.py`.
 
 ---
 

@@ -9,6 +9,12 @@ tags: [animix, mondo, prototipo]
 
 Lo Zanon è una delle 3 scuole vicino al centro di Udine, ed è una **palestra neutrale**. Vedi [[Layout prototipo Minecraft]] e [[Palestre]].
 
+> [!info] Nel gioco
+> - La porta della scuola è sulla mappa di [[Udine centro e Castello|Udine centro]]: si entra toccandola, o con "!" quando sei vicino.
+> - Dentro, la mappa cambia del tutto e diventa solo la scuola. Ogni piano è una zona a parte, e le **scale** portano su e giù.
+> - Si esce dalla porta d'uscita, oppure camminando fino al bordo della mappa: si torna in centro, davanti alla porta.
+> - Le caselle sono da mezzo metro e vengono da questa pianta. Vedi [[Interni]].
+
 ## Com'è fatto
 
 - **Fuori:** la facciata dà sulla strada e ha un lungo **portico a colonne**. L'entrata è al centro del portico. Dietro c'è un piccolo cortile con le bici.

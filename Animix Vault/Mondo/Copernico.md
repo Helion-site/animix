@@ -9,6 +9,12 @@ tags: [animix, mondo, prototipo]
 
 Il Copernico è una delle 3 scuole vicino al centro di Udine, ed è una **palestra neutrale**. Vedi [[Layout prototipo Minecraft]] e [[Palestre]].
 
+> [!info] Nel gioco
+> - La porta della scuola è sulla mappa di [[Udine centro e Castello|Udine centro]]: si entra toccandola, o con "!" quando sei vicino.
+> - Dentro, la mappa cambia del tutto e diventa solo la scuola. Ogni piano è una zona a parte, e le **scale** portano su e giù.
+> - Si esce dalla porta d'uscita, oppure camminando fino al bordo della mappa: si torna in centro, davanti alla porta.
+> - Le caselle sono da mezzo metro e vengono da questa pianta. Vedi [[Interni]].
+
 ## Com'è fatto
 
 - **Fuori:** dalla strada si entra dal **cancello in basso**. Il sentiero porta al **cortile** in mezzo alla scuola e al **parco** a lato.
@@ -54,6 +60,9 @@ Sono messi in ordine di forza: più si sale, più sono forti.
 | 15 | **Stella**, custode | Piano 3, laboratorio | Ragno crociato, Rospo comune, Geco | 20-25 |
 
 Contro Stella serve una squadra varia: un **Volante** contro il ragno (Insetto), un **Erba** contro il rospo (Acqua) e un **Montagna** contro il geco (Notturno). Giorgio lo dice: «Contro Stella non basta un tipo solo.» Uccelli e animali d'erba si catturano proprio nel parco della scuola. Vedi la tabella dei tipi in [[Elenco animali]].
+
+> [!warning] Attenzione: la Cavolaia
+> La **Cavolaia** di Elisa non c'è nell'[[Elenco animali]], quindi nel gioco Elisa ha solo Coccinella e Ape. Serve aggiungere la Cavolaia all'elenco, o cambiarla con un altro insetto.
 
 ## Chest
 

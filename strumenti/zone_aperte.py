@@ -296,24 +296,44 @@ def dilata(mask, passi):
 
 
 def componenti(mask):
-    """Etichetta le parti collegate (4 vicini) di una maschera. 0 = fuori."""
+    """Etichetta le parti collegate (4 vicini) di una maschera. 0 = fuori.
+    Lavora a strisce orizzontali (una riga di caselle di fila) e le unisce riga per riga: è molto più veloce
+    che visitare le caselle una alla volta."""
     h, w = mask.shape
+    d = np.diff(np.pad(mask.astype(np.int8), ((0, 0), (1, 1))), axis=1)
+    ys, xa = np.nonzero(d == 1)          # inizio di ogni striscia
+    _, xb = np.nonzero(d == -1)          # fine (esclusa), nello stesso ordine
+    n = len(xa)
+    padre = list(range(n))
+
+    def radice(i):
+        while padre[i] != i:
+            padre[i] = padre[padre[i]]
+            i = padre[i]
+        return i
+
+    inizio_riga = np.searchsorted(ys, np.arange(h + 1)).tolist()
+    xa_l, xb_l = xa.tolist(), xb.tolist()
+    for y in range(1, h):
+        i, fi = inizio_riga[y - 1], inizio_riga[y]
+        j, fj = inizio_riga[y], inizio_riga[y + 1]
+        while i < fi and j < fj:
+            if xa_l[i] < xb_l[j] and xa_l[j] < xb_l[i]:
+                ri, rj = radice(i), radice(j)
+                if ri != rj:
+                    padre[rj] = ri
+            if xb_l[i] < xb_l[j]:
+                i += 1
+            else:
+                j += 1
+    numeri = {}
+    etichetta = np.empty(n, np.int32)
+    for i in range(n):
+        etichetta[i] = numeri.setdefault(radice(i), len(numeri) + 1)
     etichette = np.zeros((h, w), dtype=np.int32)
-    n = 0
-    ys, xs = np.nonzero(mask)
-    for y0, x0 in zip(ys, xs):
-        if etichette[y0, x0]:
-            continue
-        n += 1
-        etichette[y0, x0] = n
-        q = deque([(y0, x0)])
-        while q:
-            y, x = q.popleft()
-            for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
-                if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not etichette[ny, nx]:
-                    etichette[ny, nx] = n
-                    q.append((ny, nx))
-    return etichette, n
+    for i, (y, a, b) in enumerate(zip(ys.tolist(), xa_l, xb_l)):
+        etichette[y, a:b] = etichetta[i]
+    return etichette, len(numeri)
 
 
 def strada_piu_corta(cammina, costo, da_mask, verso_mask):
@@ -548,6 +568,46 @@ def calcola(zone, cose, rotte, ancore_extra, casella, a_latlon_casella, citta_di
                                 protetti.add(i)
                     ciechi = vie.togli_ciechi(af, protetti)
                 aperta = af.reshape(h, w) & cammina & ~bloccato
+        parchetti = [0, 0]
+        if tm < 10:
+            # niente parchi aperti a metà (vialetti aperti in mezzo al prato chiuso): o parchetto intero o chiuso.
+            # - si apre tutto se dentro c'è una cosa del gioco o se è già aperto almeno per un quinto;
+            # - altrimenti si chiude, tranne i marciapiedi lungo le vie aperte, i percorsi e i passaggi;
+            # - se chiuderlo staccherebbe un pezzo di mappa, si apre tutto.
+            # I parchi enormi (la campagna) restano aperti solo attorno alle vie, come prima.
+            verde = np.isin(tiles, PARCO)
+            parco = (verde | (np.isin(tiles, VIALETTI) & dilata(verde, 2))) & cammina & ~bloccato
+            et, _ = componenti(parco)
+            vicino_cose = np.zeros((h, w), bool)
+            for x, y in ancore:
+                if 0 <= x < w and 0 <= y < h:
+                    disco(vicino_cose, x, y, 2)
+            fisse = passaggi | ponti | corridoio | vicino_cose
+            _, prima = componenti(aperta)
+            for k in np.unique(et[aperta & parco]):
+                if k == 0:
+                    continue
+                pezzo = et == k
+                n = int(pezzo.sum())
+                quota = (aperta & pezzo).sum() / n
+                if n > massimo or quota >= 0.9:
+                    continue
+                piccolo = n * tm * tm < 1500         # meno di 1500 m²: una striscia di prato, non un parchetto
+                if (quota >= 0.2 and not piccolo) or (pezzo & vicino_cose).any():
+                    aperta |= pezzo
+                    parchetti[0] += 1
+                    _, prima = componenti(aperta)
+                    continue
+                lungo_via = np.isin(tiles, VIALETTI) & dilata(aperta & ~pezzo & np.isin(tiles, STRADE), 1)
+                prova = aperta & ~(pezzo & ~fisse & ~lungo_via)
+                _, dopo = componenti(prova)
+                if dopo <= prima:
+                    aperta, prima = prova, dopo
+                    parchetti[1] += 1
+                else:
+                    aperta |= pezzo
+                    parchetti[0] += 1
+                    _, prima = componenti(aperta)
         # niente punte: si tolgono le caselle con un solo vicino aperto (tranne cose ed entrate)
         protette = np.zeros((h, w), bool)
         for x, y in ancore:
@@ -564,6 +624,81 @@ def calcola(zone, cose, rotte, ancore_extra, casella, a_latlon_casella, citta_di
         if tm < 10:
             cf = aperta.ravel()
             parziali = sum(1 for i, t in enumerate(vie.lista) if len(t.centro) and 0 < cf[t.centro].mean() < 0.9)
-            print(f"  {z['id']}: tratti di via aperti {len(vie.aperti)}, vicoli ciechi tolti {ciechi}, tratti ancora a metà {parziali}")
+            print(f"  {z['id']}: tratti di via aperti {len(vie.aperti)}, vicoli ciechi tolti {ciechi}, tratti ancora a metà {parziali}, "
+                  f"parchetti aperti interi {parchetti[0]}, parchi a metà chiusi {parchetti[1]}")
         print(f"  {z['id']}: aperto {100 * aperta.sum() / (w * h):.1f}%, {len(entrate)} entrate, "
               f"{int(forzati.sum())} caselle di ponte sui percorsi, {forzi} varchi aperti, parti staccate: {n}")
+
+
+def ritocca(z, regole, cose_zona, punti, rotte, casella):
+    """
+    I ritocchi a mano (vedi ritocchi_zone.py), dopo il calcolo automatico.
+    "tieni": resta aperto solo dentro questi riquadri; "chiudi": si chiude il riquadro; "apri": si apre il riquadro.
+    Restano sempre aperti le cose del gioco, i punti da collegare e i percorsi tra le zone. Le parti rimaste staccate
+    che hanno dentro qualcosa si riattaccano per le vie che erano già aperte; quelle vuote si tolgono.
+    Restituisce quante caselle erano aperte prima e quante dopo.
+    """
+    tiles = z["tiles"]
+    h, w = tiles.shape
+    prima = z["aperta"].copy()
+    cammina = ~np.isin(tiles, NO)
+
+    def riquadro(b):
+        n, o, s, e = b
+        xa, ya = casella(z, n, o)
+        xb, yb = casella(z, s, e)
+        m = np.zeros((h, w), bool)
+        x0, x1 = sorted((int(xa), int(xb)))
+        y0, y1 = sorted((int(ya), int(yb)))
+        m[max(0, y0):min(h, y1 + 1), max(0, x0):min(w, x1 + 1)] = True
+        return m
+
+    fisse = np.zeros((h, w), bool)
+    for c in cose_zona:
+        disco(fisse, c[2], c[3], 2)
+    for x, y in punti:
+        if 0 <= x < w and 0 <= y < h:
+            disco(fisse, x, y, 3)
+    for rotta in rotte:
+        linea(fisse, z, rotta, 1, None, casella)
+    fisse &= prima
+    tieni = [riquadro(r[1]) for r in regole if r[0] == "tieni"]
+    chiudi = ~np.logical_or.reduce(tieni) if tieni else np.zeros((h, w), bool)
+    for r in regole:
+        if r[0] == "chiudi":
+            chiudi |= riquadro(r[1])
+    nuova = prima & ~(chiudi & ~fisse)
+    for r in regole:
+        if r[0] == "apri":
+            nuova |= riquadro(r[1]) & cammina
+    # tutto collegato, per le vie che erano già aperte
+    uno = np.ones((h, w))
+    for _ in range(300):
+        et, n = componenti(nuova)
+        if n <= 1:
+            break
+        conta = np.bincount(et[fisse], minlength=n + 1)
+        conta[0] = 0
+        principale = int(conta.argmax()) if conta.max() > 0 else int(np.bincount(et.ravel())[1:].argmax()) + 1
+        for k in range(1, n + 1):
+            if k != principale and conta[k] == 0:
+                nuova[et == k] = False                 # un pezzo staccato senza niente dentro: via
+        staccate = [k for k in range(1, n + 1) if k != principale and conta[k] > 0]
+        if not staccate:
+            break
+        k = staccate[0]
+        strada = strada_piu_corta(prima | nuova, uno, et == k, et == principale)
+        if not strada:
+            fisse[et == k] = False                     # non si riesce a collegare: non conta più
+            continue
+        for y, x in strada:
+            disco(nuova, x, y, 1, prima)
+            nuova[y, x] = True
+    # niente vicoli ciechi nuovi
+    for _ in range(120):
+        punte = nuova & (vicini_aperti(nuova) <= 1) & ~fisse
+        if not punte.any():
+            break
+        nuova &= ~punte
+    z["aperta"] = nuova
+    return int(prima.sum()), int(nuova.sum())
